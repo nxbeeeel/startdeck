@@ -32,7 +32,7 @@ To-do lists, notes, a focus timer, world clocks, weather, calendar and app folde
 - **Search:** find your own apps or search the web with the search engine you already use in Chrome. Start typing anywhere.
 - **Keep watching:** pick up where you left off on Prime Video, Netflix and JioHotstar.
 - **App icons:** paste a link and Startdeck finds the name and icon.
-- **Backup:** save your setup to a file and bring it back on another computer.
+- **Backup:** save your apps, widgets, notes and settings to a file and bring them back on another computer. Your own photos, sign-ins and watch history stay behind.
 
 ## Install
 
@@ -45,7 +45,7 @@ Startdeck is not on the Chrome Web Store yet. Until then:
 
 ## Privacy
 
-Startdeck installs with no access to any website. When a feature needs a site, it asks for that site only, and you can turn it off again in Settings.
+Startdeck installs with no access to any website. A feature asks only for the sites it needs. One optional extra, Better app icons, asks for all websites. You can turn access off again in Settings.
 
 Your settings, notes and apps stay in your browser. It goes online only for things like app icons, weather and the widgets you connect. [Read the full policy](PRIVACY.md).
 

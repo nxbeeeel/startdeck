@@ -33,7 +33,7 @@ Some features need the internet. They contact these services directly from your 
 | Widgets you connect | GitHub, GitLab, Jira, Pinterest, Gmail or your calendar's site | The request needed to show the widget |
 
 ## Website access
-Startdeck installs with no access to any website. When a feature needs access, it asks only for the sites it needs. You can turn access off in Settings, under Website access.
+Startdeck installs with no access to any website. When a feature needs access, it asks only for the sites it needs. One optional extra, Better app icons, asks for all websites. You can turn access off in Settings: under Keep watching for streaming services, and under Website access for everything else.
 
 ## Sharing and selling
 Your data is not sold, used for ads, or used to decide credit or lending. It goes only to the services above, and only to make the feature you chose work.
