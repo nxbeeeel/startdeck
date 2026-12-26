@@ -8,6 +8,7 @@
 //              home feed, so this is the closest thing to "new pins for me".)
 // The sign-in token stays in this browser's extension storage and is left out of backups.
 import * as store from './store.js';
+import { siteFetch } from './access.js';
 
 const AUTH_KEY = 'pinterest:auth';            // { appId, secret, token, refresh, expiresAt, username }
 const FOLLOW_KEY = 'pinterest:following';     // { at, feeds: [{ feed, label }] }
@@ -48,7 +49,7 @@ export function toFeed(input) {
 async function readFeed({ feed, label }, force = false) {
   const hit = feedCache.get(feed);
   if (hit && !force && Date.now() - hit.at < FEED_TTL) return hit.pins;
-  const res = await fetch(feed, { credentials: 'omit', cache: 'no-store' });
+  const res = await siteFetch(feed, { credentials: 'omit', cache: 'no-store' });
   if (!res.ok) throw new Error(`${label}: ${res.status}`);
   const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
   if (xml.querySelector('parsererror')) throw new Error(`${label}: not a feed`);
@@ -91,7 +92,7 @@ async function setAuth(a) { await store.set({ [AUTH_KEY]: a }); }
 export const isSignedIn = async () => !!(await getAuth()).token;
 
 async function tokenRequest(auth, params) {
-  const res = await fetch(`${API}/oauth/token`, {
+  const res = await siteFetch(`${API}/oauth/token`, {
     method: 'POST',
     headers: {
       Authorization: 'Basic ' + btoa(`${auth.appId}:${auth.secret}`),
@@ -144,7 +145,7 @@ async function api(path, retried = false) {
     auth = await tokenRequest(auth, { grant_type: 'refresh_token', refresh_token: auth.refresh });
     await setAuth(auth);
   }
-  const res = await fetch(API + path, { headers: { Authorization: `Bearer ${auth.token}` } });
+  const res = await siteFetch(API + path, { headers: { Authorization: `Bearer ${auth.token}` } });
   if (res.status === 401 && !retried && auth.refresh) {
     await setAuth(await tokenRequest(auth, { grant_type: 'refresh_token', refresh_token: auth.refresh }));
     return api(path, true);

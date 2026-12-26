@@ -1,4 +1,5 @@
 // Pomodoro, quick capture, calendar, calendar agenda, and the day weather card.
+import { siteFetch, requestAccess } from './access.js';
 import { uiConfirm } from './ui-dialog.js';
 import * as store from './store.js';
 import { openNotes, listNotes, titleOf, snippetOf, when, NOTES_LOGO } from './notes.js';
@@ -114,7 +115,7 @@ const icsCache = new Map();
 async function loadEvents(url) {
   const hit = icsCache.get(url);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.events;
-  const r = await fetch(url, { credentials: 'omit' });
+  const r = await siteFetch(url, { credentials: 'omit' });
   if (!r.ok) throw new Error('Calendar unavailable');
   const events = parseIcs(await r.text());
   icsCache.set(url, { at: Date.now(), events });
@@ -136,7 +137,7 @@ async function loadContrib(user, force = false) {
   if (!force) {
     try { const hit = JSON.parse(localStorage.getItem(key)); if (hit && Date.now() - hit.at < GH_TTL) return hit; } catch { /* no cache */ }
   }
-  const r = await fetch(`https://github.com/users/${encodeURIComponent(user)}/contributions`, { credentials: 'omit' });
+  const r = await siteFetch(`https://github.com/users/${encodeURIComponent(user)}/contributions`, { credentials: 'omit' });
   if (r.status === 404) throw new Error('No GitHub user with that name.');
   if (!r.ok) throw new Error('Couldn’t reach GitHub.');
   const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
@@ -759,9 +760,9 @@ export const extraWidgets = {
       loadContrib(d.user, force).then((got) => { if (body.isConnected) { data = got; paint(); } })
         .catch((e) => {
           if (!body.isConnected) return;
-          body.innerHTML = `<div class="gh-setup"><p></p><button type="button">Check username</button></div>`;
+          body.innerHTML = `<div class="gh-setup"><p></p><button type="button">${e.origin ? 'Allow GitHub' : 'Check username'}</button></div>`;
           body.querySelector('p').textContent = e.message;
-          body.querySelector('button').addEventListener('click', () => api.connect?.());
+          body.querySelector('button').addEventListener('click', () => (e.origin ? requestAccess(e.origin) : api.connect?.()));
         });
     },
     connect: {

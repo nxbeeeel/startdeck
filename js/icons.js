@@ -18,6 +18,8 @@
 // Anything with transparency, or too small to fill a tile, is placed on an
 // opaque rounded-square background so every icon looks like an app icon.
 
+import { hasAccess, needAccess, originOf } from './access.js';
+
 const SIZE = 256;
 const hasChrome = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL;
 
@@ -130,6 +132,8 @@ function parseSizes(s) {
 export async function scanPage(pageUrl) {
   const result = { name: '', candidates: [], trusted: true };
   let doc, base;
+  // Only when you've allowed it (Settings → Website access → Better app icons).
+  if (!(await hasAccess(originOf(pageUrl) || pageUrl))) return { ...result, trusted: false };
   try {
     const r = await fetchT(pageUrl, { headers: { Accept: 'text/html' } }, 8000);
     if (!r.ok) return result;
@@ -466,8 +470,9 @@ export async function resolveLocalIcon(pageUrl, { page = null, name = '', afterO
   }
 
   // 5. Favicon.
-  const fav = await tryLoad(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`, 'favicon', 16);
-  if (fav) return fav;
+  // Shown straight from Google's icon service: copying it would need access to google.com.
+  const g = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+  if (await probeHotlink(g, 48)) return { kind: 'remote', url: g, source: 'favicon' };
   if (hasChrome) {
     const u = new URL(chrome.runtime.getURL('/_favicon/'));
     u.searchParams.set('pageUrl', pageUrl);
@@ -480,6 +485,7 @@ export async function resolveLocalIcon(pageUrl, { page = null, name = '', afterO
 
 /** Custom icon from a pasted image link. */
 export async function iconFromImageUrl(url) {
+  await needAccess(normalizeUrl(url));
   const img = await loadImage(normalizeUrl(url));
   return { kind: 'data', dataUrl: renderTile(img, 'custom'), source: 'custom' };
 }

@@ -5,6 +5,7 @@
 // 'gitlab:auth' and 'jira:auth' in this browser's storage only (left out of backups);
 // every widget of that kind shares them.
 import * as store from './store.js';
+import { siteFetch } from './access.js';
 
 const I = {
   gitlab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M6 7.7v8.6M18 16.3V10a3 3 0 0 0-3-3h-4.5"/><path d="M12.5 4.8L10.3 7l2.2 2.2"/></svg>',
@@ -154,7 +155,7 @@ const refreshEvery = (w) => ({ label: 'Refresh every', choice: [['5', '5m'], ['1
 /* ================= GitLab ================= */
 
 async function gl(auth, path) {
-  const res = await fetch(`${auth.host}/api/v4${path}`, { headers: { 'PRIVATE-TOKEN': auth.token } });
+  const res = await siteFetch(`${auth.host}/api/v4${path}`, { headers: { 'PRIVATE-TOKEN': auth.token } });
   if (!res.ok) {
     const e = new Error(res.status === 404 ? 'Not found. Check the project path.' : `GitLab said ${res.status}`);
     e.status = res.status;
@@ -497,7 +498,7 @@ const JIRA_VIEWS = [
 ];
 
 async function jira(auth, path) {
-  const res = await fetch(auth.site + path, {
+  const res = await siteFetch(auth.site + path, {
     headers: { Authorization: 'Basic ' + btoa(`${auth.email}:${auth.token}`), Accept: 'application/json', 'X-Atlassian-Token': 'no-check' },
   });
   if (!res.ok) {

@@ -1,55 +1,26 @@
 {
   "manifest_version": 3,
   "name": "Home Tab",
-  "version": "1.0.0",
-  "description": "A TV-style new tab page with a clock behind the mountains and a dock of your own apps.",
+  "version": "1.1.0",
+  "description": "A calm new tab: a big clock behind the hills, your own apps, and the widgets you use.",
+  "minimum_chrome_version": "116",
+  "background": {
+    "service_worker": "js/background.js",
+    "type": "module"
+  },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "*://*.primevideo.com/*",
-        "*://*.amazon.in/gp/video/*",
-        "*://*.amazon.com/gp/video/*",
-        "*://*.amazon.co.uk/gp/video/*",
-        "*://*.amazon.de/gp/video/*"
-      ],
-      "js": [
-        "js/watch-prime.js"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "*://www.netflix.com/*"
-      ],
-      "js": [
-        "js/watch-core.js",
-        "js/watch-netflix.js"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "*://*.hotstar.com/*",
-        "*://*.jiohotstar.com/*"
-      ],
-      "js": [
-        "js/watch-core.js",
-        "js/watch-hotstar.js"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
   "permissions": [
     "storage",
     "unlimitedStorage",
     "favicon",
-    "geolocation"
+    "identity",
+    "scripting",
+    "declarativeNetRequestWithHostAccess"
   ],
-  "host_permissions": [
-    "<all_urls>"
+  "optional_host_permissions": [
+    "https://*/*"
   ],
   "icons": {
     "16": "assets/icon16.png",

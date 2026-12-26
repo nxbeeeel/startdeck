@@ -7,14 +7,14 @@ import {
 import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
-import { createWidgetLayer, WIDGET_TYPES } from './widgets.js';
+import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
-import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
-import { canUpdateInPlace, installUpdate, forgetFolder, folderName, JUST_UPDATED } from './updater.js';
+import * as access from './access.js';
+import { WATCH_SITES } from './watch-sites.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
@@ -47,7 +47,6 @@ const DEFAULT_SETTINGS = {
   watchHotstar: true,      // Keep watching: JioHotstar
   modesOn: true,           // false = one mode: no Chill/Work switcher
   splitModes: false,       // "Separate setups": Chill and Work keep their own settings
-  updateCheck: false,      // off in this personal copy: updates come only through git, after a review
   weatherOn: false,        // off until you turn it on (it needs a location)
   weatherUnit: 'celsius',  // 'celsius' | 'fahrenheit'
   weatherLoc: null,        // null = not set yet, { auto: true } = my location, else a city { name, lat, lon }
@@ -67,6 +66,12 @@ const WATCH_SERVICES = [
   { id: 'hotstar', name: 'JioHotstar', setting: 'watchHotstar', color: '#1f6fe5', match: /hotstar\.com/i },
 ];
 const watchKey = (id) => 'watch:' + id;
+const watchAllowed = new Set(); // services Chrome lets us read (Settings → Keep watching)
+async function readWatchAllowed() {
+  for (const svc of WATCH_SERVICES) {
+    if (await access.hasAccess(WATCH_SITES[svc.id].origins)) watchAllowed.add(svc.id); else watchAllowed.delete(svc.id);
+  }
+}
 
 
 // The clock belongs to the wallpaper on each mode. profile.wallClocks[wallpaperId] keeps
@@ -105,7 +110,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -124,6 +129,9 @@ function normalize(st) {
   // Notes sits in every mode once by default; after that, removing it is respected.
   for (const p of st.profiles) {
     p.apps = p.apps || [];
+    // A widget type this build doesn't know (a newer backup, or a hand-edited one) is ignored.
+    // Known widgets stay, and boot does not throw.
+    if (Array.isArray(p.widgets)) p.widgets = p.widgets.filter((w) => w && isKnownWidget(w.type));
     if (!st.notesAdded && !p.apps.some((a) => a.builtin === 'notes')) p.apps.push(notesApp());
     for (const a of p.apps) if (a.builtin === 'notes') a.url = NOTES_URL; // the extension's address can change
   }
@@ -1593,7 +1601,7 @@ const SETTINGS = [
     icon: ICON.watch,
     summary: () => {
       if (!watchShown()) return modesOn() ? `Off in ${profile().name}` : 'Off';
-      const on = WATCH_SERVICES.filter((svc) => state.settings[svc.setting] !== false).map((svc) => svc.name);
+      const on = WATCH_SERVICES.filter((svc) => state.settings[svc.setting] !== false && watchAllowed.has(svc.id)).map((svc) => svc.name);
       return on.length ? on.join(', ') : 'Off';
     },
     items: [
@@ -1612,13 +1620,22 @@ const SETTINGS = [
         onChange: () => renderContinue(),
       },
     ].concat(WATCH_SERVICES.map((svc) => ({
-      type: 'toggle', key: svc.setting, label: svc.name, advanced: true, when: () => watchShown(),
+      type: 'toggle', label: svc.name, when: () => watchShown(),
+      get: () => state.settings[svc.setting] !== false && watchAllowed.has(svc.id),
+      set: (v) => { state.settings[svc.setting] = v; save(); },
       hint: {
         prime: 'Your last show with time left',
         netflix: 'Artwork appears once you’ve browsed Netflix in this browser',
         hotstar: 'Best effort: JioHotstar’s pages change often',
       }[svc.id],
-      onChange: async (on) => { if (!on) await store.remove(watchKey(svc.id)); renderContinue(); },
+      onChange: async (on) => {
+        const site = WATCH_SITES[svc.id];
+        const all = [...site.origins, ...(site.more || [])];
+        if (on) await access.requestAccess(all); // Chrome asks you before Home Tab can read that service
+        else { await access.dropAccess(all); await store.remove(watchKey(svc.id)); }
+        await readWatchAllowed();
+        renderContinue(); settingsUI.refresh();
+      },
     }))),
   },
   {
@@ -1687,43 +1704,34 @@ const SETTINGS = [
     ],
   },
   {
+    id: 'access',
+    title: 'Website access',
+    icon: ICON.about,
+    summary: () => 'Only the sites you allow',
+    items: [
+      { type: 'custom', render: (el) => { el.innerHTML = '<div id="accessList"></div>'; }, refresh: () => renderAccess($('#accessList')) },
+    ],
+  },
+  {
     id: 'about',
     title: 'About',
     icon: ICON.about,
-    summary: () => `Home Tab ${appVersion}${updateFound ? ` · ${updateFound.version} is out` : ''}`,
+    summary: () => `Home Tab ${appVersion}`,
     items: [
       {
-        type: 'toggle', key: 'updateCheck', label: 'Tell me about new versions',
-        hint: 'Checks GitHub once a day and shows a small notice',
-        onChange: (v) => { if (v) showUpdate(); else hideUpdate(); },
-      },
-      {
-        type: 'buttons', label: 'Updates', hint: () => updateHint,
+        type: 'buttons', label: 'Updates', hint: () => (updateReady ? `Home Tab ${updateReady} is ready` : 'Chrome updates Home Tab by itself'),
         buttons: [
           { label: 'Check now', onClick: async () => {
-            updateHint = 'Checking…'; settingsUI.refresh();
-            try {
-              updateFound = await checkForUpdate({ force: true, ignoreDismissed: true });
-              updateHint = updateFound ? `Home Tab ${updateFound.version} is out` : `You have the latest version (${appVersion})`;
-              if (updateFound) showUpdate({ again: true });
-            } catch { updateHint = 'Couldn’t reach GitHub. Try again later.'; }
-            settingsUI.refresh();
+            let r = null;
+            try { r = await chrome.runtime.requestUpdateCheck(); } catch { /* loaded from a folder, or a preview */ }
+            if (r?.status === 'update_available') { updateReady = r.version || updateReady; showUpdate(); }
+            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Home Tab ${appVersion}` : 'Chrome checks for new versions by itself every few hours.' });
           } },
-          { label: 'Releases', onClick: () => window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener') },
         ],
       },
       {
-        type: 'buttons', label: 'Install here', when: () => canUpdateInPlace(),
-        hint: () => (updateFolder ? `Updates install into your “${updateFolder}” folder. Update now installs the latest version from GitHub.` : 'Update now installs the latest version from GitHub. The first time, it asks for the folder Home Tab is installed in.'),
-        buttons: [
-          { label: 'Update now', kind: 'primary', onClick: async () => {
-            try { updateFound = await checkForUpdate({ force: true, ignoreDismissed: true }); } catch { updateFound = null; }
-            if (!updateFound) { updateHint = `You have the latest version (${appVersion})`; settingsUI.refresh(); return; }
-            showUpdate({ again: true });
-            await runUpdate(updateFound, $('#updNote'), null);
-          } },
-          { label: 'Forget folder', onClick: async () => { await forgetFolder(); updateFolder = ''; settingsUI.refresh(); } },
-        ],
+        type: 'custom',
+        render: (el) => { el.innerHTML = '<div class="s-hint">Home Tab is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence).</div>'; },
       },
     ],
   },
@@ -1784,17 +1792,49 @@ async function resetEverything() {
   await removeEngine().catch(() => {});
   location.reload();
 }
-async function importBackup(file) {
-  try {
-    const data = JSON.parse(await file.text());
-    if (!data.state?.profiles) throw new Error();
-    // keep only real saved data: the main state and prefixed keys like icon:, watch:, wx:
-    for (const k of Object.keys(data)) if (k !== 'state' && !k.includes(':')) delete data[k];
-    await store.set(data);
-    location.reload();
-  } catch {
-    uiAlert({ title: 'Can’t import this file', message: 'That file isn’t a backup from this new tab page. Choose a file made with Export.' });
+/**
+ * What a backup may restore, checked before anything is saved. Only three things come in: the
+ * main state (apps, modes, widgets, settings), notes, and app icons. Everything else in the file
+ * (update records, sign-ins, caches) is ignored: those belong to this computer only, and a file
+ * from someone else must never be able to set them (e.g. where Update now downloads from).
+ * Throws when the file isn't a usable backup, so a broken file can't leave the new tab blank.
+ */
+function checkBackup(data) {
+  const obj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(data) || !obj(data.state)) throw new Error('not a backup');
+  const st = data.state;
+  if (!Array.isArray(st.profiles) || !st.profiles.length || st.profiles.length > 20) throw new Error('no modes');
+  for (const p of st.profiles) {
+    if (!obj(p) || typeof p.id !== 'string' || !p.id || p.id.length > 60) throw new Error('bad mode');
+    if (p.apps != null && !Array.isArray(p.apps)) throw new Error('bad apps');
+    if (p.widgets != null && !Array.isArray(p.widgets)) throw new Error('bad widgets');
+    p.apps = (p.apps || []).filter((a) => obj(a) && typeof a.id === 'string' && typeof a.url === 'string');
+    // Unknown widget types are skipped so the rest of the backup still imports.
+    p.widgets = (p.widgets || []).filter((w) => obj(w) && typeof w.id === 'string' && typeof w.type === 'string' && isKnownWidget(w.type));
+    if (typeof p.name !== 'string') p.name = p.id;
   }
+  if (st.settings != null && !obj(st.settings)) throw new Error('bad settings');
+  if (!st.profiles.some((p) => p.id === st.activeProfile)) st.activeProfile = st.profiles[0].id;
+  const out = { state: st };
+  if (obj(data.notes) && Array.isArray(data.notes.list)) {
+    out.notes = { ...data.notes, list: data.notes.list.filter((n) => obj(n) && typeof n.id === 'string') };
+  }
+  for (const [k, v] of Object.entries(data)) {
+    if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
+  }
+  return out;
+}
+
+async function importBackup(file) {
+  let data;
+  try {
+    data = checkBackup(JSON.parse(await file.text()));
+  } catch {
+    uiAlert({ title: 'Can’t import this file', message: 'That file isn’t a backup from this new tab page, or it’s damaged. Choose a file made with Export.' });
+    return;
+  }
+  await store.set(data);
+  location.reload();
 }
 
 function initSettings() {
@@ -2501,7 +2541,7 @@ function serviceIcon(svc) {
 
 async function renderContinue() {
   const shown = watchShown(); // per mode
-  const on = !shown ? [] : WATCH_SERVICES.filter((svc) => state.settings[svc.setting] !== false);
+  const on = !shown ? [] : WATCH_SERVICES.filter((svc) => state.settings[svc.setting] !== false && watchAllowed.has(svc.id));
   const got = on.length ? await store.get(on.map((svc) => watchKey(svc.id))) : {};
   const items = on
     .map((svc) => ({ svc, rec: got[watchKey(svc.id)] }))
@@ -2700,7 +2740,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 // The first time Gmail accounts are found on this browser, a "Gmail accounts" widget is added
 // for them (once; remove it and it stays gone, and it's always in + → Widgets).
 async function addGoogleFolder() {
-  if (state.gaccAdded) return;
+  if (state.gaccAdded || !(await access.hasAccess('https://mail.google.com/*'))) return;
   const list = await loadGoogleAccounts().catch(() => []);
   if (!list.length) return; // not signed in to Gmail yet: try again later
   state.gaccAdded = true;
@@ -2711,96 +2751,106 @@ async function addGoogleFolder() {
   }
 }
 
-/* ---------- "A new version is out" (js/updates.js) ---------- */
-let appVersion = '', updateFound = null, updateHint = 'Checks for a new version once a day', updateFolder = '';
-folderName().then((n) => { updateFolder = n; }).catch(() => {});
-currentVersion().then((v) => { appVersion = v; });
-function hideUpdate() {
-  const el = $('#updNote');
+/* ---------- small cards, bottom left: updates and website access ---------- */
+let appVersion = '', updateReady = '';
+try { appVersion = chrome.runtime.getManifest().version; } catch { appVersion = 'preview'; }
+const X_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+function hideCard(id) {
+  const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove('in');
   setTimeout(() => el.remove(), 300);
 }
-const X_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
-const NOTE_SUB = (inPlace) => (inPlace
-  ? 'Installs in a few seconds. Your settings, notes and wallpapers stay.'
-  : 'Download it, unzip it over your Home Tab folder, then press ↻ on the extensions page.');
-
-/** The update card: Home Tab's icon, the version change, a progress bar while it installs. */
-async function showUpdate({ again = false } = {}) {
-  if (state.settings.updateCheck === false) return;
-  const rel = again ? updateFound : await checkForUpdate().catch(() => null);
-  if (!rel) return;
-  updateFound = rel;
-  $('#updNote')?.remove();
+/** buttons: [{ label, primary, onClick }]. onClose also adds the × button. */
+function showCard(id, { kicker, ok, title, text, buttons = [], onClose }) {
+  document.getElementById(id)?.remove();
   const el = document.createElement('div');
-  el.id = 'updNote';
+  el.id = id;
   el.className = 'upd-note';
   el.setAttribute('role', 'status');
-  const inPlace = canUpdateInPlace();
   el.innerHTML = `
     <div class="upd-top">
       <img class="upd-logo" src="assets/icon48.png" alt="">
-      <div class="upd-titles"><span class="upd-kicker">Update available</span><b class="upd-title"></b><span class="upd-ver"></span></div>
-      <button type="button" class="upd-x" aria-label="Dismiss until the next version" title="Dismiss until the next version">${X_ICON}</button>
+      <div class="upd-titles"><span class="upd-kicker${ok ? ' upd-ok' : ''}"></span><b class="upd-title"></b></div>
+      ${onClose ? `<button type="button" class="upd-x" aria-label="Close" title="Close">${X_ICON}</button>` : ''}
     </div>
     <p class="upd-sub"></p>
-    <div class="upd-bar" hidden><span></span></div>
-    <div class="upd-btns">${inPlace ? '<button type="button" class="upd-btn primary wide" data-k="go">Update now</button>' : ''}<a class="upd-btn" target="_blank" rel="noopener" data-k="notes">What’s new</a><a class="upd-btn${inPlace ? '' : ' primary'}" target="_blank" rel="noopener" data-k="dl">Download</a></div>`;
-  el.querySelector('.upd-title').textContent = `Home Tab ${rel.version}`;
-  el.querySelector('.upd-ver').textContent = appVersion ? `You have ${appVersion}` : '';
-  el.querySelector('.upd-sub').textContent = NOTE_SUB(inPlace);
-  el.querySelector('[data-k="notes"]').href = rel.notes;
-  el.querySelector('[data-k="dl"]').href = rel.download;
-  el.querySelector('[data-k="go"]')?.addEventListener('click', (e) => runUpdate(rel, el, e.currentTarget));
-  el.querySelector('.upd-x').addEventListener('click', () => { dismissUpdate(rel.version); hideUpdate(); });
-  document.body.append(el);
+    <div class="upd-btns"></div>`;
+  el.querySelector('.upd-kicker').textContent = kicker;
+  el.querySelector('.upd-title').textContent = title;
+  el.querySelector('.upd-sub').textContent = text;
+  el.querySelector('.upd-btns').append(...buttons.map((b) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'upd-btn' + (b.primary ? ' primary' : '');
+    btn.textContent = b.label;
+    btn.addEventListener('click', b.onClick);
+    return btn;
+  }));
+  el.querySelector('.upd-x')?.addEventListener('click', () => { onClose(); hideCard(id); });
+  let stack = document.getElementById('cards');
+  if (!stack) { stack = document.createElement('div'); stack.id = 'cards'; document.body.append(stack); }
+  stack.append(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+  return el;
 }
 
-// Before the folder picker opens (first time only): say exactly which folder to choose.
-const askForFolder = () => uiConfirm({
-  title: 'Choose your Home Tab folder',
-  message: 'Next, pick the folder Home Tab is installed in: the one you chose with “Load unpacked”, with manifest.json inside. Then allow Home Tab to edit it.\n\nNot sure where it is? Open chrome://extensions, click Details on Home Tab and look at “Loaded from”.',
-  confirmLabel: 'Choose folder',
-});
-
-// "Update now" (js/updater.js): writes the new release into the Home Tab folder, then reloads.
-async function runUpdate(rel, note, btn) {
-  const sub = note?.querySelector('.upd-sub'), bar = note?.querySelector('.upd-bar');
-  const say = (t, bad = false) => { if (sub) { sub.textContent = t; sub.classList.toggle('upd-err', bad); } else if (bad) uiAlert({ title: 'Couldn’t update', message: t }); };
-  const progress = (f) => {
-    if (!bar) return;
-    bar.hidden = f == null;
-    if (f != null) bar.firstElementChild.style.width = `${Math.round(f * 100)}%`;
-  };
-  if (btn) { btn.disabled = true; btn.textContent = 'Updating…'; }
-  note?.classList.add('busy');
-  try {
-    await installUpdate(rel, (t, f) => { say(t); progress(f); }, { beforePick: askForFolder });
-    note?.classList.add('done');
-  } catch (e) {
-    note?.classList.remove('busy');
-    progress(null);
-    if (btn) { btn.disabled = false; btn.textContent = 'Update now'; }
-    if (e?.name === 'AbortError') { say(NOTE_SUB(true)); return; } // closed the folder picker
-    say(`${e?.message || 'The update didn’t finish.'} You can also use Download.`, true);
+// Chrome downloads new versions by itself (js/background.js hears about it first).
+function showUpdate() {
+  if (!updateReady) return;
+  showCard('updNote', {
+    kicker: 'Update ready', title: `Home Tab ${updateReady}`, text: 'Refresh to start using it. Your settings, notes and wallpapers stay.',
+    buttons: [{ label: 'Refresh now', primary: true, onClick: () => chrome.runtime.reload() }, { label: 'Later', onClick: () => hideCard('updNote') }],
+  });
+}
+async function readUpdates() {
+  const got = await store.get(['upd:ready', 'upd:just']);
+  if (got['upd:just']) {
+    store.remove('upd:just');
+    if (got['upd:just'] === appVersion) {
+      showCard('updDone', { kicker: 'Updated', ok: true, title: `Home Tab ${appVersion}`, text: 'Your settings, notes and wallpapers are all here.' });
+      setTimeout(() => hideCard('updDone'), 5000);
+    }
   }
+  if (got['upd:ready'] && got['upd:ready'] !== appVersion) { updateReady = got['upd:ready']; showUpdate(); }
 }
-// After an update: a short confirmation on the next new tab.
-async function sayUpdated() {
-  const v = (await store.get(JUST_UPDATED))[JUST_UPDATED];
-  if (!v) return;
-  store.remove(JUST_UPDATED);
-  if (v !== appVersion && v !== (await currentVersion())) return; // didn't take (e.g. not reloaded from that folder)
-  const el = document.createElement('div');
-  el.className = 'upd-note upd-done';
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<div class="upd-top"><img class="upd-logo" src="assets/icon48.png" alt=""><div class="upd-titles"><span class="upd-kicker upd-ok">Updated</span><b class="upd-title"></b><span class="upd-ver">Your settings, notes and wallpapers are all here.</span></div></div>`;
-  el.querySelector('.upd-title').textContent = `Home Tab ${v}`;
-  document.body.append(el);
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
-  setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, 5000);
+
+// A widget on screen needs a website you haven't allowed yet.
+access.onWanted((origins) => {
+  const names = [...new Set(origins.map(access.siteName))];
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  const later = () => { access.askLater(origins); access.clearWanted(); hideCard('accessNote'); };
+  showCard('accessNote', {
+    kicker: 'Your OK needed', title: `Allow ${list}?`, text: 'Your widgets need this to show anything. What they read stays on this computer.',
+    buttons: [
+      { label: 'Allow', primary: true, onClick: async () => { if (await access.requestAccess(origins)) { access.clearWanted(); hideCard('accessNote'); } } },
+      { label: 'Not now', onClick: later },
+    ],
+  });
+});
+let accessTimer = 0;
+access.onAccess(async () => { await readWatchAllowed(); renderContinue(); clearTimeout(accessTimer); accessTimer = setTimeout(() => { widgets.reset(); settingsUI.refresh(); }, 150); });
+
+/* Settings → Website access */
+const WATCH_ORIGINS = new Set(Object.values(WATCH_SITES).flatMap((x) => [...x.origins, ...(x.more || [])]));
+async function renderAccess(el) {
+  const [on, later] = await Promise.all([access.allowedOrigins(), access.laterOrigins()]);
+  const sites = [...new Set([...on, ...later])].filter((o) => o !== access.EVERY_SITE && !WATCH_ORIGINS.has(o)).sort();
+  el.replaceChildren(...[access.EVERY_SITE, ...sites].map((o) => {
+    const row = document.createElement('label');
+    row.className = 's-toggle-wrap access-row';
+    row.innerHTML = '<div class="s-label"><div class="s-title"></div><div class="s-hint"></div></div><input type="checkbox" class="toggle">';
+    const every = o === access.EVERY_SITE;
+    row.querySelector('.s-title').textContent = every ? 'Better app icons' : access.siteName(o);
+    row.querySelector('.s-hint').textContent = every ? 'Optional. Lets Home Tab read any site, to find its own icon' : 'Used by your widgets';
+    const box = row.querySelector('input');
+    box.checked = on.includes(o);
+    box.addEventListener('change', async () => {
+      if (box.checked) await access.requestAccess(o); else await access.dropAccess(o);
+      renderAccess(el);
+    });
+    return row;
+  }));
 }
 
 async function boot() {
@@ -2813,6 +2863,7 @@ async function boot() {
   // Load every mode's icons before widgets draw, so app folders show real icons, not letters.
   await loadIcons(state.profiles.flatMap((p) => p.apps));
   document.body.dataset.mode = state.activeProfile;
+  await readWatchAllowed();
   applyTypeStyle();
   initSettings();
   applyWallpaper();
@@ -2829,8 +2880,7 @@ async function boot() {
   addGoogleFolder();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
-  setTimeout(() => showUpdate(), 1500); // after the page has settled
-  setTimeout(() => sayUpdated(), 900);
+  setTimeout(() => readUpdates(), 900); // after the page has settled
 
   setTimeout(() => { booted = true; }, 600);
   // Notes opens from its tile, search or a folder via #notes.
@@ -2843,6 +2893,7 @@ async function boot() {
   notesFromHash();
   // Keep several open tabs in sync, and pick up Prime Video progress live.
   store.onChange(async (changes) => {
+    if (changes['upd:ready']?.newValue) readUpdates();
     if (Object.keys(changes).some((k) => k.startsWith('watch:') && k !== 'watch:netflix-art')) renderContinue();
     if (!changes.state || selfWrite) return;
     const fresh = (await store.get('state')).state;
@@ -2866,4 +2917,32 @@ async function boot() {
     loadIcons(state.profiles.flatMap((p) => p.apps)); // folders in other spots catch up too
   });
 }
-boot();
+// If Home Tab can't start (saved data damaged in some unexpected way), show a way out instead of
+// a blank new tab: save a copy of what's there, or start fresh. Notes and wallpapers are kept.
+function showRecovery(err) {
+  note('Home Tab could not start', err);
+  if (document.getElementById('btRecover')) return;
+  const box = document.createElement('div');
+  box.id = 'btRecover';
+  box.className = 'bt-recover';
+  box.innerHTML = `<div class="bt-recover-card" role="alertdialog" aria-labelledby="btRecoverTitle">
+      <h2 id="btRecoverTitle">Home Tab couldn’t start</h2>
+      <p>Your saved setup looks damaged. You can keep a copy of it, then start fresh. Your notes and wallpapers stay.</p>
+      <div class="bt-recover-btns"><button type="button" data-k="save">Save a copy</button><button type="button" class="primary" data-k="fresh">Start fresh</button></div>
+    </div>`;
+  box.querySelector('[data-k="save"]').addEventListener('click', async () => {
+    const all = await store.getAll().catch(() => ({}));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' }));
+    a.download = 'hometab-damaged-setup.json';
+    a.click();
+  });
+  box.querySelector('[data-k="fresh"]').addEventListener('click', async () => {
+    const old = (await store.get('state').catch(() => ({}))).state;
+    await store.set({ 'broken:state': old ?? null, state: freshState() });
+    location.reload();
+  });
+  document.body.append(box);
+}
+
+boot().catch(showRecovery);

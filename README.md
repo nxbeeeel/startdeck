@@ -25,17 +25,24 @@ A calm, private new-tab page for Chrome: a big clock, your own apps, and the wid
 
 Home Tab has no server, no analytics and no ads. Your settings, notes, apps, wallpapers and watch progress stay in your browser.
 
-It only goes online for the features you use: app icons, weather from Open-Meteo, the optional depth model from Hugging Face, and the widgets you connect yourself. Sign-in tokens you add stay in your browser and are left out of backups. Updates are never installed automatically.
+It only goes online for the features you use: app icons, weather from Open-Meteo, the optional depth model from Hugging Face, and the widgets you connect yourself. Sign-in tokens you add stay in your browser and are left out of backups.
 
-| Permission | Why |
+Home Tab installs with **no access to any website**. When a widget needs one, it asks for that site only, and you can turn it off again under Settings, Website access.
+
+| Asked for | When |
 | --- | --- |
-| Storage | Save your settings, notes and wallpapers on this computer |
-| Favicon | Show site icons for your apps |
-| Location | Local weather, only if you allow it (you can type a city instead) |
-| Access to sites | Find app icons, show your Gmail accounts and read watch progress on streaming sites |
+| Gmail | You add the Gmail accounts widget |
+| GitHub, GitLab, Jira, Pinterest or your calendar's site | You connect that widget |
+| Prime Video, Netflix or JioHotstar | You turn it on under Keep watching |
+| Any site | Only if you turn on Better app icons |
+
+## Based on BetterTab
+
+Home Tab is based on [BetterTab](https://github.com/rahul-codes-insta/better-tab) by [Rahul Codes](https://github.com/rahul-codes-insta) and its contributors, used under the MIT licence. Home Tab is a separate project and isn't run or endorsed by them.
 
 ## Credits
 
+- Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash. The other wallpapers come from BetterTab.
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache-2.0) power the 3D wallpapers.
 - [Open-Meteo](https://open-meteo.com/) provides weather data.
 - [Oswald](https://fonts.google.com/specimen/Oswald) and [Inter](https://rsms.me/inter/) fonts (SIL Open Font License).

@@ -1,0 +1,59 @@
+// Loads Home Tab in a clean, separate Chrome and checks the basics. node tests/smoke.mjs [folder for pictures]
+import { spawn } from 'node:child_process'; import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path';
+const root = path.resolve(process.env.HOMETAB_DIR || path.join(import.meta.dirname, '..')), granted = !!process.env.HOMETAB_DIR, shots = process.argv[2], prof = mkdtempSync(path.join(tmpdir(), 'hometab-'));
+const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+let id = 0, buf = ''; const wait = new Map(), errors = [];
+c.stdio[4].on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\0')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
+  if (m.id) { const w = wait.get(m.id); wait.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); }
+  else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); } });
+const send = (method, params = {}, sessionId) => new Promise((a, b) => { wait.set(++id, [a, b]); c.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0'); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0;
+const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+const guard = setTimeout(() => { console.log('FAIL timed out'); c.kill(); process.exit(1); }, 60000);
+try {
+  const { id: ext } = await send('Extensions.loadUnpacked', { path: root });
+  const open = async (url) => { const { targetId } = await send('Target.createTarget', { url }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }); await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId); await sleep(3500);
+    const ev = async (e, userGesture = false) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true, userGesture }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+    return { ev, shot: async (n) => { if (shots) writeFileSync(path.join(shots, n + '.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64')); }, close: () => send('Target.closeTarget', { targetId }) }; };
+  const url = `chrome-extension://${ext}/newtab.html`;
+  if (granted) { // a copy whose manifest already allows GitHub, Gmail and Netflix
+    let g = await open(url);
+    const reg = await g.ev('chrome.scripting.getRegisteredContentScripts()');
+    check('Netflix reader registered, others not', reg.length === 1 && reg[0].id === 'watch-netflix', JSON.stringify(reg.map((r) => [r.id, r.matches])));
+    await g.ev(`(async()=>{const {state}=await chrome.storage.local.get('state');for(const p of state.profiles)p.widgets=[{id:'t1',type:'github',size:'4x2',x:0,y:0,data:{user:'octocat'}},{id:'t2',type:'gaccounts',size:'2x2',x:.8,y:0,data:{open:'gmail',hidden:[],showDomain:true}}];state.settings.widgetsShown=true;await chrome.storage.local.set({state});})()`);
+    await g.close(); g = await open(url);
+    check('GitHub widget reads its page', !/needs your OK|Couldn/.test(await g.ev("document.querySelector('.widget')?.innerText || 'Couldn'")), (await g.ev("document.querySelector('.widget')?.innerText")).slice(0, 80).replace(/\n+/g, ' | '));
+    check('Gmail checked quietly', (await g.ev("chrome.storage.local.get('gacc:at')"))['gacc:at'] > 0);
+    check('no card', !(await g.ev("!!document.getElementById('accessNote')")));
+    check('no script errors', errors.length === 0, errors.join(' // ')); await g.shot('granted');
+    clearTimeout(guard); c.kill(); process.exit(bad ? 1 : 0);
+  }
+  let t = await open(url);
+  const perms = await t.ev('chrome.permissions.getAll()');
+  check('no website access at install', perms.origins.length === 0, JSON.stringify(perms));
+  check('clock shows', /\d/.test(await t.ev("document.getElementById('clock').textContent")));
+  check('app icons drawn', await t.ev("[...document.querySelectorAll('#dock img, .dock img')].filter(i=>i.naturalWidth>0).length") > 0, await t.ev("document.querySelectorAll('#dock img, .dock img').length + ' icons'"));
+  check('nothing asked on first open', !(await t.ev("!!document.getElementById('accessNote')")));
+  await t.shot('first');
+  check('no stream readers registered', (await t.ev('chrome.scripting.getRegisteredContentScripts()')).length === 0);
+  await t.ev(`(async()=>{const {state}=await chrome.storage.local.get('state');for(const p of state.profiles)p.widgets=[{id:'t1',type:'github',size:'4x2',x:0,y:0,data:{user:'octocat'}},{id:'t2',type:'gaccounts',size:'2x2',x:4,y:0,data:{open:'gmail',hidden:[],showDomain:true}}];state.settings.widgetsShown=true;await chrome.storage.local.set({state,'upd:just':chrome.runtime.getManifest().version});})()`);
+  await t.close(); t = await open(url);
+  const card = await t.ev("document.getElementById('accessNote')?.innerText || ''");
+  check('asks for the widget sites only', /GitHub/.test(card) && /Gmail/.test(card), card.replace(/\n+/g, ' | '));
+  await t.shot('ask');
+  await t.ev("[...document.querySelectorAll('#accessNote button')].find(b=>b.textContent==='Not now').click()"); await sleep(600);
+  check('"Not now" is remembered', (await t.ev("chrome.storage.local.get('access:later')"))['access:later']?.length === 2);
+  await t.close(); t = await open(url);
+  check('not asked again', !(await t.ev("!!document.getElementById('accessNote')")));
+  await t.ev("chrome.storage.local.set({'upd:ready':'9.9.9'})"); await sleep(800);
+  check('update card shows', /9\.9\.9/.test(await t.ev("document.getElementById('updNote')?.innerText||''")));
+  await t.shot('update');
+  await t.ev("(document.querySelector('#settingsBtn,[aria-label=\"Settings\"]')).click()"); await sleep(900);
+  await t.ev("document.querySelectorAll('#accessList')[0]?.closest('section,.s-section')?.querySelector('button')?.click()"); await sleep(700);
+  check('Website access lists the two sites', (await t.ev("document.querySelectorAll('#accessList .access-row').length")) === 3);
+  await t.ev("document.getElementById('accessList').scrollIntoView({block:'center'})"); await sleep(300); await t.shot('settings');
+  await t.close();
+  const e = await open(`chrome-extension://${ext}/engine.html`); check('3D wallpaper page opens', (await e.ev('document.body.innerText.length')) > 20);
+  check('no script errors', errors.length === 0, errors.slice(0, 3).join(' // '));
+} catch (e) { check('test run', false, e.stack); }
+clearTimeout(guard); c.kill(); await sleep(500); try { rmSync(prof, { recursive: true, force: true }); } catch { /* still closing */ } process.exit(bad ? 1 : 0);
