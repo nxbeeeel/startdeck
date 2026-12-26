@@ -12,7 +12,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS
 const guard = setTimeout(() => { console.log('FAIL timed out'); c.kill(); process.exit(1); }, 60000);
 try {
   const { id: ext } = await send('Extensions.loadUnpacked', { path: root });
-  const open = async (url) => { const { targetId } = await send('Target.createTarget', { url }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }); await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId); await sleep(3500);
+  const open = async (url) => { const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }); await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId); await send('Page.navigate', { url }, sessionId); await send('Page.enable', {}, sessionId); await sleep(3500);
     const ev = async (e, userGesture = false) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true, userGesture }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
     return { ev, shot: async (n) => { if (shots) writeFileSync(path.join(shots, n + '.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64')); }, close: () => send('Target.closeTarget', { targetId }) }; };
   const url = `chrome-extension://${ext}/newtab.html`;
@@ -36,6 +36,12 @@ try {
   check('nothing asked on first open', !(await t.ev("!!document.getElementById('accessNote')")));
   await t.shot('first');
   const st = await t.ev("chrome.storage.local.get('state').then((r) => r.state.profiles.map((p) => p.id + ':' + p.wallpaper).join(' '))");
+  const icons = await t.ev(`(async()=>{const m=await import('./js/icons.js');const real=window.fetch;const out={};
+    try{window.fetch=async(u,o)=>String(u).includes('itunes.apple.com')?new Response('',{status:403}):String(u).includes('_favicon')?real(u,o):Promise.reject(new Error('off'));
+    const r=await m.resolveIcon('https://nothing-here.invalid/',{name:'Nothing'});out.busy=[r.source,r.retry];
+    window.fetch=async()=>new Response(JSON.stringify({results:[{trackName:'Calendar',artistName:'Apple',artworkUrl512:'apple'},{trackName:'Google Calendar: Get Organised',artistName:'Google',artworkUrl512:'google'}]}));
+    out.maker=await m.appStoreIconUrl('https://calendar.google.com/','Calendar');}finally{window.fetch=real;}return JSON.stringify(out);})()`);
+  check('icons: letter not globe when busy, right maker', icons === '{"busy":["letter",true],"maker":"google"}', icons);
   check('each mode has its own wallpaper', st === 'chill:dusk work:desk', st);
   const missing = await t.ev("Promise.all(['desk','quiet','concrete','city','dusk','glen','mist'].flatMap((n)=>['','-thumb'].map((x)=>'assets/wallpaper-'+n+x+'.jpg')).map((u)=>fetch(u).then((r)=>r.ok?null:u,()=>u))).then((l)=>l.filter(Boolean).join(' '))");
   check('every wallpaper file is there', missing === '', missing);

@@ -629,6 +629,9 @@ function renderDrawer(apps) {
   }
 }
 
+const WEAK_ICONS = ['favicon', 'letter'];
+const ICON_RETRY_MS = [4000, 15000, 65000]; // waits between new tries while this tab is open
+const iconRetries = new Map(); // app id -> tries so far
 function needsIcon(app) {
   if (!app.icon) return true;
   const src = app.icon.source;
@@ -638,7 +641,10 @@ function needsIcon(app) {
   // Try Brandfetch once for icons found before a client ID was set.
   // (App Store and site app icons still win, so those don't need it).
   const upgrade = state.settings.brandfetchId && !['brandfetch', 'appstore', 'touch', 'maskable'].includes(src) && !app.bfTriedAt;
-  return stale || oldPipeline || upgrade;
+  // A stand-in (small favicon or letter) is looked up again: soon if the search was busy, else weekly.
+  const age = Date.now() - (app.icon.at || 0);
+  const weak = WEAK_ICONS.includes(src) && age > (app.icon.retry ? 6e4 : 6048e5);
+  return stale || oldPipeline || upgrade || weak;
 }
 
 // Ids of apps kept in a folder widget in this mode: they're shown there, not on the bar.
@@ -711,6 +717,13 @@ async function fetchIconFor(app, { skipBrandfetch = false } = {}) {
   if (bf) app.bfTriedAt = Date.now();
   try {
     const res = await resolveIcon(app.url, { brandfetchId: bf, skipBrandfetch: skipBrandfetch || recentMiss, name: app.name });
+    const tries = iconRetries.get(app.id) || 0;
+    if (res.retry && tries < ICON_RETRY_MS.length) {
+      iconRetries.set(app.id, tries + 1);
+      setTimeout(() => { if (findApp(app.id) === app) queueIcon(app); }, ICON_RETRY_MS[tries]);
+    }
+    // Search busy and this app already has a proper icon: keep it.
+    if (res.retry && app.icon && !WEAK_ICONS.includes(app.icon.source)) return;
     await applyIcon(app, res);
   } catch (err) {
     note('icon lookup failed for', app.url, err); // it keeps its current icon
@@ -728,6 +741,7 @@ async function applyIcon(app, res) {
     showIcon(app.id, res.dataUrl);
     await store.set({ ['icon:' + app.id]: res.dataUrl });
   }
+  if (res.retry) app.icon.retry = true;
   if (res.source === 'brandfetch') delete app.bfMissAt;
   save();
 }
@@ -1982,7 +1996,7 @@ function applyClockTop(v = currentClockTop()) {
   root.setProperty('--clock-top', (y + (v / 100) * dh) + 'px');
   root.setProperty('--wall-h', dh + 'px');
 }
-addEventListener('resize', () => applyClockTop());
+addEventListener('resize', () => { if (state) applyClockTop(); });
 const wallBg = $('#wallBg'), wallFg = $('#wallFg');
 let shownWall = null;
 let wallUrls = [];
@@ -2720,7 +2734,7 @@ const widgets = createWidgetLayer({
   layer: widgetLayer,
   getList: () => (profile().widgets = profile().widgets || []),
   save,
-  getSettings: () => state.settings,
+  getSettings: () => state?.settings,
   apps: { all: () => profile().apps, onBar: barApps, icon: iconSrc, changed: () => renderDock() },
   // The other modes, for a widget's right-click "Move to …".
   modes: {

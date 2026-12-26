@@ -24,7 +24,7 @@ const SIZE = 256;
 const hasChrome = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL;
 
 // Bump when the lookup order changes so older cached icons get re-checked.
-export const ICON_PIPELINE = 4;
+export const ICON_PIPELINE = 5;
 
 export const SOURCE_LABEL = {
   brandfetch: 'Brandfetch',
@@ -213,13 +213,14 @@ export async function appStoreIconUrl(pageUrl, name) {
   const siteLabel = norm(site.split('.')[0]);
   const region = (navigator.language || 'en-US').split('-')[1];
   const countries = [...new Set([(region || 'us').toLowerCase(), 'us'])];
+  let failed = false;
   for (const cc of countries) {
     let data;
     try {
       const r = await fetchT(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=software&limit=15&country=${cc}`, {}, 6000);
-      if (!r.ok) continue;
+      if (!r.ok) { failed = true; continue; }
       data = await r.json();
-    } catch { continue; }
+    } catch { failed = true; continue; }
     let best = null, bestScore = 0;
     for (const it of data.results || []) {
       const t = norm(it.trackName);
@@ -228,12 +229,14 @@ export async function appStoreIconUrl(pageUrl, name) {
       let seller = '';
       try { seller = regDomain(new URL(it.sellerUrl).hostname); } catch { /* no website listed */ }
       const sameMaker = seller === site || (siteLabel.length > 2 && norm(it.artistName).includes(siteLabel));
-      if (sameMaker) score += 3;
-      const ok = sameMaker ? score >= 5 : (score === 6 || (score === 4 && n.length >= 5));
+      if (sameMaker) score += 10; // Google's Calendar beats Apple's for calendar.google.com
+      const ok = sameMaker ? true : (score === 6 || (score === 4 && n.length >= 5));
       if (ok && score > bestScore) { best = it; bestScore = score; }
     }
     if (best) return best.artworkUrl512 || best.artworkUrl100 || null;
   }
+  // Apple answers only so many searches a minute: say so, and the app asks again later.
+  if (failed) throw new Error('App Store search is busy');
   return null;
 }
 
@@ -439,13 +442,14 @@ export async function resolveLocalIcon(pageUrl, { page = null, name = '', afterO
   };
 
   // 1. App Store icon.
+  let retry = false;
   try {
     const art = await appStoreIconUrl(pageUrl, name || page.name || prettyName(pageUrl));
     if (art) {
       const res = await tryLoad(art, 'appstore', 96);
       if (res) return res;
     }
-  } catch { /* App Store lookup is best-effort */ }
+  } catch { retry = true; /* App Store lookup is best-effort */ }
 
   // 2. The site's own app icon (maskable PWA icon / apple-touch-icon).
   const appIcons = ranked.filter((c) => c.kind === 'maskable' || c.kind === 'touch');
@@ -472,15 +476,18 @@ export async function resolveLocalIcon(pageUrl, { page = null, name = '', afterO
   // 5. Favicon.
   // Shown straight from Google's icon service: copying it would need access to google.com.
   const g = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-  if (await probeHotlink(g, 48)) return { kind: 'remote', url: g, source: 'favicon' };
+  if (await probeHotlink(g, 32)) return { kind: 'remote', url: g, source: 'favicon', retry };
   if (hasChrome) {
     const u = new URL(chrome.runtime.getURL('/_favicon/'));
     u.searchParams.set('pageUrl', pageUrl);
     u.searchParams.set('size', '64');
-    const res = await tryLoad(u.href, 'favicon', 1);
-    if (res) return res;
+    // Chrome answers with a plain globe for sites it doesn't know: a letter tile says more.
+    const blank = new URL(u);
+    blank.searchParams.set('pageUrl', 'https://unknown.invalid/');
+    const [res, globe] = await Promise.all([tryLoad(u.href, 'favicon', 1), tryLoad(blank.href, 'favicon', 1)]);
+    if (res && res.dataUrl !== globe?.dataUrl) return { ...res, retry };
   }
-  return { kind: 'data', dataUrl: letterTile(name || prettyName(pageUrl)), source: 'letter' };
+  return { kind: 'data', dataUrl: letterTile(name || prettyName(pageUrl)), source: 'letter', retry };
 }
 
 /** Custom icon from a pasted image link. */

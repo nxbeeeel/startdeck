@@ -1787,6 +1787,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     el.style.top = p.y + 'px';
   }
   addEventListener('resize', () => {
+    if (!getSettings?.()) return; // still loading
     if (gridOn()) return render();
     grid();
     getList().filter((w) => w.dock === 'free').forEach((w) => mounted.has(w.id) && place(mounted.get(w.id), w));
