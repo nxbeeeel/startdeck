@@ -1785,6 +1785,7 @@ async function resetClock() {
 
 /** Everything saved, without what must stay on this computer. Used for backups and the rescue file. */
 function withoutPrivate(all) {
+  delete all['broken:state']; // a damaged old setup kept by the start-fresh button can still hold the private details below
   for (const k of Object.keys(all)) if (/^(pinterest|gitlab|jira|gacc|upd):/.test(k) || k === POP_KEY) delete all[k]; // sign-in and caches stay on this computer
   // The Events widget's calendar link is a secret address (anyone with it can read the calendar):
   // it stays on this computer too. After a restore, the widget asks to connect again.

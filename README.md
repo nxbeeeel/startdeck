@@ -1,8 +1,28 @@
 <p align="center"><img src="docs/hero.webp" width="100%" alt="Startdeck, a new tab page for Chrome. The Work page shows a large clock behind a monitor on a dark desk, a to-do list, a focus timer, a search box and a bar of app icons."></p>
 
-A calm new tab page for Chrome. Your apps, widgets, notes and search are there each time you open a tab. It is free and open source, with no account, no ads and no tracking.
+<h1 align="center">Startdeck</h1>
 
-[Install](#install) &nbsp; [Privacy](PRIVACY.md) &nbsp; [Contribute](CONTRIBUTING.md) &nbsp; [Report a problem](https://github.com/nxbeeeel/startdeck/issues)
+<p align="center"><b>A calm new tab page for Chrome, with your apps, widgets, notes and search in one place.</b><br>
+Free and open source. No account, no ads, no tracking.</p>
+
+<p align="center">
+  <a href="#install">Install</a> &nbsp;&nbsp;
+  <a href="#features">Features</a> &nbsp;&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;&nbsp;
+  <a href="#privacy">Privacy</a> &nbsp;&nbsp;
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+<br>
+
+## Why Startdeck
+
+You open a new tab many times a day, usually on the way to something else. Startdeck keeps that moment quiet. You see a picture, the time and the few things you use. The rest stays out of the way.
+
+- **It fits your day.** Chill and Work can each have their own apps, widgets, wallpaper and clock.
+- **It stays on your computer.** There is no account and no Startdeck server. Your notes and settings are saved in your browser.
+- **It asks first.** Startdeck installs with no access to any website. A feature asks when it needs it.
+- **It is simple inside.** Plain HTML, CSS and JavaScript, with nothing to build.
 
 <br>
 
@@ -12,46 +32,141 @@ A calm new tab page for Chrome. Your apps, widgets, notes and search are there e
 </picture>
 
 ### One page for work, one for time off
-Chill and Work each keep their own apps, widgets, wallpaper and clock. Pick from eight wallpapers or use your own photo.
+Switch between Chill and Work in one click. Pick from eight wallpapers or use your own photo.
 
 <br>
 
 <img src="docs/layers.webp" width="100%" alt="The clock sits inside the picture: the wallpaper, the time and the monitor shown as three separate layers.">
 
-### Your photo, in three layers
-The time sits between your wallpaper and whatever stands in front of it. Add your own photo and Startdeck can find the layers for you. The photo never leaves your computer.
+### The clock sits inside the picture
+On Mountains, Dusk, Glen, Mist and Dark desk, the time sits between the background and what stands in front of it. To do this with your own photo, download the optional depth model (about 27 MB). It runs on your computer, so the photo never leaves it.
 
 <br>
 
 <img src="docs/widgets.webp" width="100%" alt="Add only what you use: to-do list, focus timer, sticky note, calendar and world clock widgets.">
 
-### Widgets that stay out of the way
-To-do lists, notes, a focus timer, world clocks, weather, calendar and app folders. Connect Gmail, GitHub, GitLab, Jira or Pinterest if you use them.
+### Add only what you use
+No widgets are added for you. Pick the ones you want, one at a time.
 
-### And also
-- **Search:** find your own apps or search the web with the search engine you already use in Chrome. Start typing anywhere.
-- **Keep watching:** pick up where you left off on Prime Video, Netflix and JioHotstar.
-- **App icons:** paste a link and Startdeck finds the name and icon.
-- **Backup:** save your apps, widgets, notes and settings to a file and bring them back on another computer. Your own photos, sign-ins and watch history stay behind.
+<br>
+
+## Features
+
+| | |
+| --- | --- |
+| **Apps** | Paste a link and Startdeck finds the name and icon. Drag to reorder. Show your apps as a bar or a drawer. |
+| **Search** | Find your apps or search the web from one box. Use the search engine set in Chrome, or pick another, such as Google, DuckDuckGo, Claude, ChatGPT or Perplexity. |
+| **Modes** | Chill and Work each keep their own apps, widgets, wallpaper and clock. Turn on **Separate setups** to give each its own app bar and night mode settings too. |
+| **Clock** | Change its position and size, and use 12 or 24-hour time. Turn on **Advanced** for weight, colour, fade or a small clock in the top bar. |
+| **Wallpapers** | Eight built in, or your own photo. Add blur if you want it softer. |
+| **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
+| **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
+| **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
+| **Notes** | A notes app that opens over the page. Star a note to keep it at the top. |
+| **Keep watching** | Go back to what you were watching on Prime Video, Netflix and JioHotstar, after you allow each one. |
+| **Backup** | Save your apps, widgets, notes and settings to a file and bring them back on another computer. |
 
 ## Install
 
-Startdeck is not on the Chrome Web Store yet. Until then:
+Startdeck is waiting for review on the Chrome Web Store. Until it is there, you can add it yourself in about a minute:
 
-1. [Download the code](https://github.com/nxbeeeel/startdeck/archive/refs/heads/main.zip) and unzip it.
-2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
-3. Press **Load unpacked** and choose the unzipped folder.
-4. Open a new tab.
+1. [Download the code](https://github.com/nxbeeeel/startdeck/archive/refs/heads/main.zip) and unzip it. Keep the folder somewhere it can stay, because Chrome loads Startdeck from it.
+2. Open `chrome://extensions` and turn on **Developer mode** at the top right.
+3. Press **Load unpacked** and choose the folder that has `manifest.json` directly inside it.
+4. Open a new tab. If Chrome asks, choose **Keep it**.
+
+**To update:** export a backup first (open Settings, turn on **Advanced**, then **Backup**). Then download the code again, replace the files in the same folder and press the reload button on Startdeck's card in `chrome://extensions`.
+
+<details>
+<summary><b>Something went wrong?</b></summary>
+
+<br>
+
+- **"Manifest file is missing or unreadable":** you picked the wrong folder. Unzipping can put a folder inside a folder. Choose the one where you can see `manifest.json`.
+- **Startdeck disappeared:** its folder was probably moved, renamed or deleted. Put it somewhere it can stay and load it again.
+- **An app has only a letter for its icon:** Startdeck could not find a good icon. Right-click the app and edit it to choose your own.
+- **Still stuck?** [Open an issue](https://github.com/nxbeeeel/startdeck/issues) and tell us what you see.
+
+</details>
+
+## Get started
+
+| To do this | Do this |
+| --- | --- |
+| Add an app | Press **+** in the app bar and paste a link |
+| Edit, move or remove an app | Right-click it |
+| Add a widget | Press **+** and open **Widgets** |
+| Change mode | Press **Chill** or **Work** at the top left |
+| Change the wallpaper or clock | Open **Settings**, then **Wallpaper** or **Clock** |
+| See more options, including Backup | Turn on **Advanced** at the top of Settings |
+
+### Keyboard shortcuts
+
+| Key | What it does |
+| --- | --- |
+| `/` or just start typing | Search |
+| `Enter` | Open the matching app, or search the web if there is none |
+| `Shift` + `Enter` | Search the web |
+| `Tab` | Move through the matches |
+| `←` `→` | Move between apps in the bar |
+| `Esc` | Close search, a menu, the drawer or Notes |
+| `Cmd` or `Ctrl` + `D` | Star the open note |
 
 ## Privacy
 
-Startdeck installs with no access to any website. A feature asks only for the sites it needs. One optional extra, Better app icons, asks for all websites. You can turn access off again in Settings.
+Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather and the widgets you connect. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-Your settings, notes and apps stay in your browser. It goes online only for things like app icons, weather and the widgets you connect. [Read the full policy](PRIVACY.md).
+A backup file includes your notes, weather location and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins and private calendar address are left out.
+
+<details>
+<summary><b>What each Chrome permission is for</b></summary>
+
+<br>
+
+| Permission | Why |
+| --- | --- |
+| `storage`, `unlimitedStorage` | Save your apps, settings, notes and wallpapers on your computer |
+| `favicon` | Show the icons Chrome already has for your sites |
+| `search` | Use the search engine set in Chrome |
+| `identity` | Open Pinterest's sign-in window if you connect Pinterest |
+| `scripting` | Run Keep watching on the streaming services you allow |
+| `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail widget checks your accounts |
+| Website access (optional) | Nothing at install. Features ask when they need it. One extra, Better app icons, asks for all websites. You can turn access off in Settings |
+
+</details>
+
+## What's next
+
+- Get listed on the Chrome Web Store
+- A bookmarks widget
+- A new wallpaper each day, if you want one
+- Automatic backups
+
+These are plans, not promises. Have a better idea? [Tell us](https://github.com/nxbeeeel/startdeck/issues/new/choose).
 
 ## Contributing
 
-Ideas, bug reports and code are welcome. There is nothing to build: change a file, reload the extension and open a new tab. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Ideas, bug reports, wallpapers and code are all welcome, and small changes count. There is nothing to build: change a file, reload the extension and open a new tab. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+<details>
+<summary><b>Where things are</b></summary>
+
+<br>
+
+| Path | What is in it |
+| --- | --- |
+| `manifest.json` | The extension's name, version and permissions |
+| `newtab.html`, `styles.css` | The page and its styles |
+| `js/app.js` | Settings, app bar, wallpapers, clock and modes |
+| `js/widgets*.js`, `js/team-widgets.js` | The widgets |
+| `js/search.js` | The search box |
+| `js/notes.js` | Notes |
+| `js/access.js` | Asking for website access |
+| `js/watch-*.js` | Keep watching |
+| `engine.html`, `js/engine.js` | The 3D wallpaper tool |
+| `tests/smoke.mjs` | Checks that the main parts work |
+
+</details>
 
 ## Based on BetterTab
 
@@ -67,4 +182,4 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE). You can use, change and share it.

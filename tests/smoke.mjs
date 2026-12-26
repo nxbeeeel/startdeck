@@ -38,7 +38,7 @@ try {
   const st = await t.ev("chrome.storage.local.get('state').then((r) => r.state.profiles.map((p) => p.id + ':' + p.wallpaper).join(' '))");
   const bk = await (async () => {
     const b = await open(url);
-    await b.ev("chrome.storage.local.get('state').then(({state})=>{const w=state.profiles[0].widgets=state.profiles[0].widgets||[];w.push({id:'bk1',type:'gaccounts',size:'2x2',side:'left',dock:'left',data:{open:'gmail',hidden:['someone@example.com'],showDomain:true}},{id:'bk2',type:'agenda',size:'2x2',side:'left',dock:'left',data:{url:'https://example.com/secret.ics'}});return chrome.storage.local.set({state,'gitlab:test':{token:'tok-secret'}});})");
+    await b.ev("chrome.storage.local.get('state').then(({state})=>{const w=state.profiles[0].widgets=state.profiles[0].widgets||[];w.push({id:'bk1',type:'gaccounts',size:'2x2',side:'left',dock:'left',data:{open:'gmail',hidden:['someone@example.com'],showDomain:true}},{id:'bk2',type:'agenda',size:'2x2',side:'left',dock:'left',data:{url:'https://example.com/secret.ics'}});return chrome.storage.local.set({state,'broken:state':{old:'secret.ics someone@example.com'},'gitlab:test':{token:'tok-secret'}});})");
     await b.close();
     const c = await open(url);
     const out = await c.ev(`(async()=>{let blob;const real=URL.createObjectURL;URL.createObjectURL=(x)=>{if(x.type==='application/json')blob=x;return real.call(URL,x);};HTMLAnchorElement.prototype.click=()=>{};
@@ -46,7 +46,7 @@ try {
       if(!find()){document.querySelector('#settingsBtn,[aria-label="Settings"]')?.click();await new Promise((r)=>setTimeout(r,600));}
       find()?.click();for(let i=0;i<20&&!blob;i++)await new Promise((r)=>setTimeout(r,100));const txt=blob?await blob.text():'none';
       return JSON.stringify({made:txt.includes('betterTab'),widgets:txt.includes('bk1')&&txt.includes('bk2'),token:txt.includes('tok-secret'),email:txt.includes('someone@example.com'),link:txt.includes('secret.ics')});})()`);
-    await c.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].widgets=state.profiles[0].widgets.filter((w)=>!/^bk/.test(w.id));return chrome.storage.local.set({state});}).then(()=>chrome.storage.local.remove('gitlab:test'))");
+    await c.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].widgets=state.profiles[0].widgets.filter((w)=>!/^bk/.test(w.id));return chrome.storage.local.set({state});}).then(()=>chrome.storage.local.remove(['gitlab:test','broken:state']))");
     await c.close(); return out;
   })();
   check('backup leaves out Gmail addresses, sign-ins and the calendar link', bk === '{"made":true,"widgets":true,"token":false,"email":false,"link":false}', bk);
