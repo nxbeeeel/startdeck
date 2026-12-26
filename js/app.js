@@ -39,7 +39,7 @@ const DEFAULT_SETTINGS = {
   showAdvanced: false,
   widgetsShown: true,      // top-right button shows / hides widgets
   searchOn: true,          // search bar above the bar / Keep watching
-  searchEngine: 'google',  // last service used in the search bar
+  searchEngine: 'default',  // last service used in the search bar
   watchOn: true,           // Keep watching row; off gives widgets more room
   watchInWork: false,      // Keep watching also in Work mode
   continueWatching: true, // Keep watching: Prime Video
@@ -1511,7 +1511,7 @@ const SETTINGS = [
         refresh: () => {
           const sel = $('#engineSelect');
           if (!sel.options.length) for (const e of ENGINES) sel.add(new Option(e.name, e.id));
-          sel.value = state.settings.searchEngine || 'google';
+          sel.value = state.settings.searchEngine || 'default';
         },
       },
       {
@@ -2667,7 +2667,7 @@ const searchUI = createSearch({
   },
   iconFor: (a) => iconSrc(a),
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
-  getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
+  getEngine: () => tabEngine || state?.settings?.searchEngine || 'default',
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
   getOptions: () => ({
     apps: state?.settings?.searchApps !== false,

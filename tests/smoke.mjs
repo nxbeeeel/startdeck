@@ -35,6 +35,8 @@ try {
   check('app icons drawn', await t.ev("[...document.querySelectorAll('#dock img, .dock img')].filter(i=>i.naturalWidth>0).length") > 0, await t.ev("document.querySelectorAll('#dock img, .dock img').length + ' icons'"));
   check('nothing asked on first open', !(await t.ev("!!document.getElementById('accessNote')")));
   await t.shot('first');
+  const asked = await t.ev(`(async()=>{let got=null;chrome.search.query=async(o)=>{got=o;};const i=document.querySelector('.sr-input');i.focus();i.value='zzqq hills';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(r=>setTimeout(r,200));i.value='';i.blur();return JSON.stringify(got);})()`);
+  check("search uses Chrome's own search engine", asked === '{"text":"zzqq hills","disposition":"CURRENT_TAB"}', asked);
   check('no stream readers registered', (await t.ev('chrome.scripting.getRegisteredContentScripts()')).length === 0);
   await t.ev(`(async()=>{const {state}=await chrome.storage.local.get('state');for(const p of state.profiles)p.widgets=[{id:'t1',type:'github',size:'4x2',x:0,y:0,data:{user:'octocat'}},{id:'t2',type:'gaccounts',size:'2x2',x:4,y:0,data:{open:'gmail',hidden:[],showDomain:true}}];state.settings.widgetsShown=true;await chrome.storage.local.set({state,'upd:just':chrome.runtime.getManifest().version});})()`);
   await t.close(); t = await open(url);

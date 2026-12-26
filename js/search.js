@@ -2,7 +2,9 @@
 // Typing shows matching apps; Enter opens the top app, or searches with the
 // chosen service. Shift+Enter always searches. The chosen service is remembered.
 
+// "Your default" uses the search engine chosen in Chrome's own settings (a Chrome Web Store rule for new tabs).
 export const ENGINES = [
+  { id: 'default', ph: 'Search the web or jump to an app', name: 'Your default', say: 'the web', browser: true },
   { id: 'google', ph: 'Search Google or jump to an app', name: 'Google', host: 'google.com', url: (q) => `https://www.google.com/search?q=${q}` },
   { id: 'claude', ph: 'Ask Claude anything or open an app', name: 'Claude', host: 'claude.ai', url: (q) => `https://claude.ai/new?q=${q}` },
   { id: 'chatgpt', ph: 'Ask ChatGPT anything or open an app', name: 'ChatGPT', host: 'chatgpt.com', url: (q) => `https://chatgpt.com/?q=${q}` },
@@ -72,7 +74,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function paintEngine() {
     const e = engine();
     engineName.textContent = e.name;
-    engineBtn.title = `Searching with ${e.name}`;
+    engineBtn.title = e.browser ? 'Searching with the search engine set in Chrome' : `Searching with ${e.name}`;
     input.placeholder = root.classList.contains('open') ? e.ph : 'Search';
   }
 
@@ -177,8 +179,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     root.classList.add('has-hint');
     const app = matches[sel];
     hint.innerHTML = app
-      ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
-      : `Press <kbd>Enter</kbd> to search ${e.name}`;
+      ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.say || e.name}`
+      : `Press <kbd>Enter</kbd> to search ${e.say || e.name}`;
     if (app) hint.querySelector('b').textContent = app.name;
   }
 
@@ -190,6 +192,12 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     const q = input.value.trim();
     if (!q) return;
     const e = engine();
+    if (e.browser) {
+      const newTab = !!getOptions().newTab;
+      await chrome.search.query({ text: q, disposition: newTab ? 'NEW_TAB' : 'CURRENT_TAB' });
+      if (newTab) { close(true); input.blur(); }
+      return;
+    }
     if (e.copy) { try { await navigator.clipboard.writeText(q); } catch { /* no clipboard */ } }
     go(e.url(encodeURIComponent(q)));
   }

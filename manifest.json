@@ -16,6 +16,7 @@
     "unlimitedStorage",
     "favicon",
     "identity",
+    "search",
     "scripting",
     "declarativeNetRequestWithHostAccess"
   ],
