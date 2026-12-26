@@ -158,6 +158,12 @@ function normalize(st) {
     if (chill?.wallpaper === 'dusk' && chill.clock?.clockFade == null) chill.clock = { ...chill.clock, clockFade: 30 };
     st.duskDefault = true;
   }
+  // Dark desk became Work's wallpaper: switch Work over once if it still had the old default.
+  if (!st.deskDefault) {
+    const work = st.profiles.find((p) => p.id === 'work');
+    if (work?.wallpaper === 'builtin') { work.wallpaper = 'desk'; if (work.clock) delete work.clock.top; }
+    st.deskDefault = true;
+  }
   // Which settings sections are open stays in this tab. A new tab starts with them closed.
   delete st.settings.openSections;
   st.modeSettings = st.modeSettings || {};
@@ -263,10 +269,10 @@ function freshState() {
     profiles: MODES.map((m) => ({
       id: m.id, name: m.name,
       apps: m.defaults.map(([name, url]) => ({ id: uid(), name, url, icon: null })),
-      wallpaper: m.id === 'chill' ? 'dusk' : 'builtin',
+      wallpaper: m.id === 'chill' ? 'dusk' : 'desk',
       ...(m.id === 'chill' ? { clock: { clockFade: 30 } } : {}), // Dusk looks best with the clock fading into the hills
     })),
-    prairieDefault: true, duskDefault: true, wxLocSet: true,
+    prairieDefault: true, duskDefault: true, deskDefault: true, wxLocSet: true,
   };
 }
 
@@ -1731,7 +1737,7 @@ const SETTINGS = [
       },
       {
         type: 'custom',
-        render: (el) => { el.innerHTML = '<div class="s-hint">Startdeck is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence).</div>'; },
+        render: (el) => { el.innerHTML = '<div class="s-hint">Startdeck is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence). Photos on Unsplash: Mountains by Daniel Leone, Dark desk by Dillon Shook, Quiet desk by Suleman Serwar, Concrete by Mike Hindle, City lights by Leo Okuyama.</div>'; },
       },
     ],
   },
@@ -1934,6 +1940,11 @@ const BUILTINS = {
   dusk: { name: 'Dusk', bg: 'assets/wallpaper-dusk.jpg', fg: 'assets/wallpaper-dusk-fg.webp', thumb: 'assets/wallpaper-dusk-thumb.jpg', clockTop: 20, clockFade: 30 },
   glen: { name: 'Glen', bg: 'assets/wallpaper-glen.jpg', fg: 'assets/wallpaper-glen-fg.webp', thumb: 'assets/wallpaper-glen-thumb.jpg', clockTop: 13.5, clockFade: 20 },
   mist: { name: 'Mist', bg: 'assets/wallpaper-mist.jpg', fg: 'assets/wallpaper-mist-fg.webp', thumb: 'assets/wallpaper-mist-thumb.jpg', clockTop: 10, clockFade: 20 },
+  // Unsplash photos. Without a cut-out (fg), the clock simply sits on the picture.
+  desk: { name: 'Dark desk', bg: 'assets/wallpaper-desk.jpg', fg: 'assets/wallpaper-desk-fg.webp', thumb: 'assets/wallpaper-desk-thumb.jpg', clockTop: 11 },
+  quiet: { name: 'Quiet desk', bg: 'assets/wallpaper-quiet.jpg', thumb: 'assets/wallpaper-quiet-thumb.jpg', clockTop: 12 },
+  concrete: { name: 'Concrete', bg: 'assets/wallpaper-concrete.jpg', thumb: 'assets/wallpaper-concrete-thumb.jpg', clockTop: 7 },
+  city: { name: 'City lights', bg: 'assets/wallpaper-city.jpg', thumb: 'assets/wallpaper-city-thumb.jpg', clockTop: 12 },
 };
 const DEFAULT_CLOCK_TOP = 14; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
@@ -2207,7 +2218,7 @@ async function renderWallGrid() {
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
   let mine = [];
   try { mine = await listWallpapers(); } catch { /* storage unavailable */ }
-  const items = [...['dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
+  const items = [...['dusk', 'desk', 'quiet', 'concrete', 'city', 'builtin', 'glen', 'mist'].map((id) => ({ id, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
     ...mine.map((w) => { const u = URL.createObjectURL(w.thumb); thumbUrls.push(u); return { id: w.id, name: w.name, thumb: u, mine: true, clockFade: w.clockFade }; })];
   grid.innerHTML = '';
   for (const it of items) {

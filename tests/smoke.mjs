@@ -35,6 +35,10 @@ try {
   check('app icons drawn', await t.ev("[...document.querySelectorAll('#dock img, .dock img')].filter(i=>i.naturalWidth>0).length") > 0, await t.ev("document.querySelectorAll('#dock img, .dock img').length + ' icons'"));
   check('nothing asked on first open', !(await t.ev("!!document.getElementById('accessNote')")));
   await t.shot('first');
+  const st = await t.ev("chrome.storage.local.get('state').then((r) => r.state.profiles.map((p) => p.id + ':' + p.wallpaper).join(' '))");
+  check('each mode has its own wallpaper', st === 'chill:dusk work:desk', st);
+  const missing = await t.ev("Promise.all(['desk','quiet','concrete','city','dusk','glen','mist'].flatMap((n)=>['','-thumb'].map((x)=>'assets/wallpaper-'+n+x+'.jpg')).map((u)=>fetch(u).then((r)=>r.ok?null:u,()=>u))).then((l)=>l.filter(Boolean).join(' '))");
+  check('every wallpaper file is there', missing === '', missing);
   const asked = await t.ev(`(async()=>{let got=null;chrome.search.query=async(o)=>{got=o;};const i=document.querySelector('.sr-input');i.focus();i.value='zzqq hills';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(r=>setTimeout(r,200));i.value='';i.blur();return JSON.stringify(got);})()`);
   check("search uses Chrome's own search engine", asked === '{"text":"zzqq hills","disposition":"CURRENT_TAB"}', asked);
   check('no stream readers registered', (await t.ev('chrome.scripting.getRegisteredContentScripts()')).length === 0);

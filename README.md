@@ -42,7 +42,8 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 
 ## Credits
 
-- Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash. The other wallpapers come from BetterTab.
+- Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash. Dusk, Glen and Mist come from BetterTab.
+- Work wallpapers, all from Unsplash: Dark desk by [Dillon Shook](https://unsplash.com/photos/TJjTEJt0iHA), Quiet desk by [Suleman Serwar](https://unsplash.com/photos/dBMgANedFno), Concrete by [Mike Hindle](https://unsplash.com/photos/kw_6koaT6F8), City lights by [Leo Okuyama](https://unsplash.com/photos/b8f8Ptbmdu4).
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache-2.0) power the 3D wallpapers.
 - [Open-Meteo](https://open-meteo.com/) provides weather data.
 - [Oswald](https://fonts.google.com/specimen/Oswald) and [Inter](https://rsms.me/inter/) fonts (SIL Open Font License).
