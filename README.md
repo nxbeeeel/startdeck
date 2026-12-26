@@ -1,40 +1,57 @@
-# Startdeck
+<p align="center"><img src="docs/hero.webp" width="100%" alt="Startdeck, a new tab page for Chrome. The Work page shows a large clock behind a monitor on a dark desk, a to-do list, a focus timer, a search box and a bar of app icons."></p>
 
-A calm, private new-tab page for Chrome: a big clock, your own apps, and the widgets you actually use.
+A calm new tab page for Chrome. Your apps, widgets, notes and search are there each time you open a tab. It is free and open source, with no account, no ads and no tracking.
 
-![Startdeck](assets/screenshot.jpg)
+[Install](#install) &nbsp; [Privacy](PRIVACY.md) &nbsp; [Contribute](CONTRIBUTING.md) &nbsp; [Report a problem](https://github.com/nxbeeeel/startdeck/issues)
 
-## What it does
+<br>
 
-- **Clock and wallpaper** – a large clock that can sit behind the hills in your wallpaper, with colours, size and position you choose.
-- **3D wallpapers from your own photos** – an on-device depth model puts the clock behind the subject. Your photo never leaves your computer.
-- **Your apps** – paste a link and Startdeck finds the name and icon. Drag to reorder.
-- **One search box** – for your apps and the web (Google, Claude, ChatGPT, Perplexity and more). Start typing anywhere.
-- **Modes** – for example Chill and Work, each with its own apps, wallpaper and clock.
-- **Widgets** – to-do, notes, sticky note, Pomodoro, world clock, weather, calendar, events, app folders, Gmail accounts, GitHub, GitLab, Jira and Pinterest.
-- **Keep watching** – pick up where you left off on Prime Video, Netflix and JioHotstar.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/modes-still.webp">
+  <img src="docs/modes.webp" width="100%" alt="The Work page changing between four wallpapers: a quiet grey desk, city lights at night, a concrete building and a dark desk.">
+</picture>
+
+### One page for work, one for time off
+Chill and Work each keep their own apps, widgets, wallpaper and clock. Pick from eight wallpapers or use your own photo.
+
+<br>
+
+<img src="docs/layers.webp" width="100%" alt="The clock sits inside the picture: the wallpaper, the time and the monitor shown as three separate layers.">
+
+### Your photo, in three layers
+The time sits between your wallpaper and whatever stands in front of it. Add your own photo and Startdeck can find the layers for you. The photo never leaves your computer.
+
+<br>
+
+<img src="docs/widgets.webp" width="100%" alt="Add only what you use: to-do list, focus timer, sticky note, calendar and world clock widgets.">
+
+### Widgets that stay out of the way
+To-do lists, notes, a focus timer, world clocks, weather, calendar and app folders. Connect Gmail, GitHub, GitLab, Jira or Pinterest if you use them.
+
+### And also
+- **Search:** find your own apps or search the web with the search engine you already use in Chrome. Start typing anywhere.
+- **Keep watching:** pick up where you left off on Prime Video, Netflix and JioHotstar.
+- **App icons:** paste a link and Startdeck finds the name and icon.
+- **Backup:** save your setup to a file and bring it back on another computer.
 
 ## Install
 
-1. Download or clone this repository.
-2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select this folder.
+Startdeck is not on the Chrome Web Store yet. Until then:
+
+1. [Download the code](https://github.com/nxbeeeel/startdeck/archive/refs/heads/main.zip) and unzip it.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+3. Press **Load unpacked** and choose the unzipped folder.
 4. Open a new tab.
 
 ## Privacy
 
-Startdeck has no server, no analytics and no ads. Your settings, notes, apps, wallpapers and watch progress stay in your browser.
+Startdeck installs with no access to any website. When a feature needs a site, it asks for that site only, and you can turn it off again in Settings.
 
-It only goes online for the features you use: app icons, weather from Open-Meteo, the optional depth model from Hugging Face, and the widgets you connect yourself. Sign-in tokens you add stay in your browser and are left out of backups.
+Your settings, notes and apps stay in your browser. It goes online only for things like app icons, weather and the widgets you connect. [Read the full policy](PRIVACY.md).
 
-Startdeck installs with **no access to any website**. When a widget needs one, it asks for that site only, and you can turn it off again under Settings, Website access.
+## Contributing
 
-| Asked for | When |
-| --- | --- |
-| Gmail | You add the Gmail accounts widget |
-| GitHub, GitLab, Jira, Pinterest or your calendar's site | You connect that widget |
-| Prime Video, Netflix or JioHotstar | You turn it on under Keep watching |
-| Any site | Only if you turn on Better app icons |
+Ideas, bug reports and code are welcome. There is nothing to build: change a file, reload the extension and open a new tab. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Based on BetterTab
 
@@ -48,6 +65,6 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 - [Open-Meteo](https://open-meteo.com/) provides weather data.
 - [Oswald](https://fonts.google.com/specimen/Oswald) and [Inter](https://rsms.me/inter/) fonts (SIL Open Font License).
 
-## License
+## Licence
 
 [MIT](LICENSE).
