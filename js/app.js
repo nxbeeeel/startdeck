@@ -1783,14 +1783,22 @@ async function resetClock() {
   save(); widgets.reset(); settingsUI.refresh();
 }
 
-async function exportBackup() {
-  const all = await store.getAll();
+/** Everything saved, without what must stay on this computer. Used for backups and the rescue file. */
+function withoutPrivate(all) {
   for (const k of Object.keys(all)) if (/^(pinterest|gitlab|jira|gacc|upd):/.test(k) || k === POP_KEY) delete all[k]; // sign-in and caches stay on this computer
   // The Events widget's calendar link is a secret address (anyone with it can read the calendar):
   // it stays on this computer too. After a restore, the widget asks to connect again.
-  for (const p of all.state?.profiles || []) {
-    for (const w of p.widgets || []) if (w.type === 'agenda' && w.data?.url) { w.data = { ...w.data }; delete w.data.url; }
+  for (const p of Array.isArray(all.state?.profiles) ? all.state.profiles : []) {
+    for (const w of Array.isArray(p?.widgets) ? p.widgets : []) {
+      if (w?.type === 'agenda' && w.data?.url) { w.data = { ...w.data }; delete w.data.url; }
+      // Gmail addresses taken off the Google widget's list are personal too.
+      if (w?.data?.hidden) w.data = { ...w.data, hidden: [] };
+    }
   }
+  return all;
+}
+async function exportBackup() {
+  const all = withoutPrivate(await store.getAll());
   const blob = new Blob([JSON.stringify({ betterTab: 1, ...all }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2956,7 +2964,7 @@ function showRecovery(err) {
       <div class="bt-recover-btns"><button type="button" data-k="save">Save a copy</button><button type="button" class="primary" data-k="fresh">Start fresh</button></div>
     </div>`;
   box.querySelector('[data-k="save"]').addEventListener('click', async () => {
-    const all = await store.getAll().catch(() => ({}));
+    const all = withoutPrivate(await store.getAll().catch(() => ({})));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' }));
     a.download = 'startdeck-damaged-setup.json';
