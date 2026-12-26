@@ -1631,7 +1631,7 @@ const SETTINGS = [
       onChange: async (on) => {
         const site = WATCH_SITES[svc.id];
         const all = [...site.origins, ...(site.more || [])];
-        if (on) await access.requestAccess(all); // Chrome asks you before Home Tab can read that service
+        if (on) await access.requestAccess(all); // Chrome asks you before Startdeck can read that service
         else { await access.dropAccess(all); await store.remove(watchKey(svc.id)); }
         await readWatchAllowed();
         renderContinue(); settingsUI.refresh();
@@ -1716,22 +1716,22 @@ const SETTINGS = [
     id: 'about',
     title: 'About',
     icon: ICON.about,
-    summary: () => `Home Tab ${appVersion}`,
+    summary: () => `Startdeck ${appVersion}`,
     items: [
       {
-        type: 'buttons', label: 'Updates', hint: () => (updateReady ? `Home Tab ${updateReady} is ready` : 'Chrome updates Home Tab by itself'),
+        type: 'buttons', label: 'Updates', hint: () => (updateReady ? `Startdeck ${updateReady} is ready` : 'Chrome updates Startdeck by itself'),
         buttons: [
           { label: 'Check now', onClick: async () => {
             let r = null;
             try { r = await chrome.runtime.requestUpdateCheck(); } catch { /* loaded from a folder, or a preview */ }
             if (r?.status === 'update_available') { updateReady = r.version || updateReady; showUpdate(); }
-            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Home Tab ${appVersion}` : 'Chrome checks for new versions by itself every few hours.' });
+            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Startdeck ${appVersion}` : 'Chrome checks for new versions by itself every few hours.' });
           } },
         ],
       },
       {
         type: 'custom',
-        render: (el) => { el.innerHTML = '<div class="s-hint">Home Tab is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence).</div>'; },
+        render: (el) => { el.innerHTML = '<div class="s-hint">Startdeck is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence).</div>'; },
       },
     ],
   },
@@ -1774,14 +1774,14 @@ async function exportBackup() {
   const blob = new Blob([JSON.stringify({ betterTab: 1, ...all }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'hometab-backup.json';
+  a.download = 'startdeck-backup.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function resetEverything() {
   if (!(await uiConfirm({
     title: 'Reset everything?',
-    message: 'Home Tab goes back to brand new. Apps, modes, widgets, notes, wallpapers and settings are removed. This can’t be undone.',
+    message: 'Startdeck goes back to brand new. Apps, modes, widgets, notes, wallpapers and settings are removed. This can’t be undone.',
     confirmLabel: 'Reset everything',
     danger: true,
   }))) return;
@@ -2799,7 +2799,7 @@ function showCard(id, { kicker, ok, title, text, buttons = [], onClose }) {
 function showUpdate() {
   if (!updateReady) return;
   showCard('updNote', {
-    kicker: 'Update ready', title: `Home Tab ${updateReady}`, text: 'Refresh to start using it. Your settings, notes and wallpapers stay.',
+    kicker: 'Update ready', title: `Startdeck ${updateReady}`, text: 'Refresh to start using it. Your settings, notes and wallpapers stay.',
     buttons: [{ label: 'Refresh now', primary: true, onClick: () => chrome.runtime.reload() }, { label: 'Later', onClick: () => hideCard('updNote') }],
   });
 }
@@ -2808,7 +2808,7 @@ async function readUpdates() {
   if (got['upd:just']) {
     store.remove('upd:just');
     if (got['upd:just'] === appVersion) {
-      showCard('updDone', { kicker: 'Updated', ok: true, title: `Home Tab ${appVersion}`, text: 'Your settings, notes and wallpapers are all here.' });
+      showCard('updDone', { kicker: 'Updated', ok: true, title: `Startdeck ${appVersion}`, text: 'Your settings, notes and wallpapers are all here.' });
       setTimeout(() => hideCard('updDone'), 5000);
     }
   }
@@ -2842,7 +2842,7 @@ async function renderAccess(el) {
     row.innerHTML = '<div class="s-label"><div class="s-title"></div><div class="s-hint"></div></div><input type="checkbox" class="toggle">';
     const every = o === access.EVERY_SITE;
     row.querySelector('.s-title').textContent = every ? 'Better app icons' : access.siteName(o);
-    row.querySelector('.s-hint').textContent = every ? 'Optional. Lets Home Tab read any site, to find its own icon' : 'Used by your widgets';
+    row.querySelector('.s-hint').textContent = every ? 'Optional. Lets Startdeck read any site, to find its own icon' : 'Used by your widgets';
     const box = row.querySelector('input');
     box.checked = on.includes(o);
     box.addEventListener('change', async () => {
@@ -2917,16 +2917,16 @@ async function boot() {
     loadIcons(state.profiles.flatMap((p) => p.apps)); // folders in other spots catch up too
   });
 }
-// If Home Tab can't start (saved data damaged in some unexpected way), show a way out instead of
+// If Startdeck can't start (saved data damaged in some unexpected way), show a way out instead of
 // a blank new tab: save a copy of what's there, or start fresh. Notes and wallpapers are kept.
 function showRecovery(err) {
-  note('Home Tab could not start', err);
+  note('Startdeck could not start', err);
   if (document.getElementById('btRecover')) return;
   const box = document.createElement('div');
   box.id = 'btRecover';
   box.className = 'bt-recover';
   box.innerHTML = `<div class="bt-recover-card" role="alertdialog" aria-labelledby="btRecoverTitle">
-      <h2 id="btRecoverTitle">Home Tab couldn’t start</h2>
+      <h2 id="btRecoverTitle">Startdeck couldn’t start</h2>
       <p>Your saved setup looks damaged. You can keep a copy of it, then start fresh. Your notes and wallpapers stay.</p>
       <div class="bt-recover-btns"><button type="button" data-k="save">Save a copy</button><button type="button" class="primary" data-k="fresh">Start fresh</button></div>
     </div>`;
@@ -2934,7 +2934,7 @@ function showRecovery(err) {
     const all = await store.getAll().catch(() => ({}));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' }));
-    a.download = 'hometab-damaged-setup.json';
+    a.download = 'startdeck-damaged-setup.json';
     a.click();
   });
   box.querySelector('[data-k="fresh"]').addEventListener('click', async () => {

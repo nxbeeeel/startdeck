@@ -1,6 +1,6 @@
 import { WATCH_SITES } from './watch-sites.js';
 
-// Home Tab's background service worker.
+// Startdeck's background service worker.
 //
 // Gmail accounts (js/google-widget.js) asks Gmail's inbox feed which email is signed in at
 // /u/0, /u/1, … until a number isn't signed in. For that last number Gmail answers with an
@@ -42,7 +42,7 @@ async function readGmailSlot(u) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  // Only Home Tab's own pages ask (content scripts on websites never send this).
+  // Only Startdeck's own pages ask (content scripts on websites never send this).
   if (msg?.type !== 'gmail-slot' || sender.id !== chrome.runtime.id || sender.tab?.url?.startsWith('http')) return false;
   readGmailSlot(Number(msg.u) | 0).then(reply);
   return true; // reply comes later
@@ -62,12 +62,12 @@ async function syncWatch() {
   }
 }
 let syncing = Promise.resolve();
-const sync = () => { syncing = syncing.then(syncWatch).catch((e) => console.debug('[Home Tab] watch sync', e)); };
+const sync = () => { syncing = syncing.then(syncWatch).catch((e) => console.debug('[Startdeck] watch sync', e)); };
 chrome.permissions.onAdded.addListener(sync);
 chrome.permissions.onRemoved.addListener(sync);
 
 /* ---------- updates from the Chrome Web Store ---------- */
-// Chrome installs a new version by itself once Home Tab isn't open anywhere. With a new tab always
+// Chrome installs a new version by itself once Startdeck isn't open anywhere. With a new tab always
 // open that can take a while, so open tabs offer a Refresh button (app.js reads 'upd:ready').
 chrome.runtime.onUpdateAvailable.addListener((d) => { chrome.storage.local.set({ 'upd:ready': d.version }); });
 chrome.runtime.onInstalled.addListener((d) => {

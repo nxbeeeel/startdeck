@@ -1,6 +1,6 @@
-// Loads Home Tab in a clean, separate Chrome and checks the basics. node tests/smoke.mjs [folder for pictures]
+// Loads Startdeck in a clean, separate Chrome and checks the basics. node tests/smoke.mjs [folder for pictures]
 import { spawn } from 'node:child_process'; import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path';
-const root = path.resolve(process.env.HOMETAB_DIR || path.join(import.meta.dirname, '..')), granted = !!process.env.HOMETAB_DIR, shots = process.argv[2], prof = mkdtempSync(path.join(tmpdir(), 'hometab-'));
+const root = path.resolve(process.env.STARTDECK_DIR || path.join(import.meta.dirname, '..')), granted = !!process.env.STARTDECK_DIR, shots = process.argv[2], prof = mkdtempSync(path.join(tmpdir(), 'startdeck-'));
 const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 let id = 0, buf = ''; const wait = new Map(), errors = [];
 c.stdio[4].on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\0')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);

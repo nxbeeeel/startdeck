@@ -1,6 +1,6 @@
 // Website access, asked for one site at a time.
 //
-// Home Tab installs with no access to any website. When a widget first needs one (Gmail accounts,
+// Startdeck installs with no access to any website. When a widget first needs one (Gmail accounts,
 // GitHub, Pinterest, a calendar link…), siteFetch() asks for that site only:
 //   - straight after a click, with Chrome's own "Allow?" window
 //   - otherwise (a new tab just opened) with a small card, because Chrome only lets us ask on a click
@@ -84,7 +84,7 @@ async function obtain(origin) {
 
 export class AccessError extends Error {
   constructor(origin) {
-    super(`Home Tab needs your OK to read ${siteName(origin)}.`);
+    super(`Startdeck needs your OK to read ${siteName(origin)}.`);
     this.name = 'AccessError';
     this.origin = origin;
   }

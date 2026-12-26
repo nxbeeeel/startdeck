@@ -1,14 +1,14 @@
-# Home Tab
+# Startdeck
 
 A calm, private new-tab page for Chrome: a big clock, your own apps, and the widgets you actually use.
 
-![Home Tab](assets/screenshot.jpg)
+![Startdeck](assets/screenshot.jpg)
 
 ## What it does
 
 - **Clock and wallpaper** – a large clock that can sit behind the hills in your wallpaper, with colours, size and position you choose.
 - **3D wallpapers from your own photos** – an on-device depth model puts the clock behind the subject. Your photo never leaves your computer.
-- **Your apps** – paste a link and Home Tab finds the name and icon. Drag to reorder.
+- **Your apps** – paste a link and Startdeck finds the name and icon. Drag to reorder.
 - **One search box** – for your apps and the web (Google, Claude, ChatGPT, Perplexity and more). Start typing anywhere.
 - **Modes** – for example Chill and Work, each with its own apps, wallpaper and clock.
 - **Widgets** – to-do, notes, sticky note, Pomodoro, world clock, weather, calendar, events, app folders, Gmail accounts, GitHub, GitLab, Jira and Pinterest.
@@ -23,11 +23,11 @@ A calm, private new-tab page for Chrome: a big clock, your own apps, and the wid
 
 ## Privacy
 
-Home Tab has no server, no analytics and no ads. Your settings, notes, apps, wallpapers and watch progress stay in your browser.
+Startdeck has no server, no analytics and no ads. Your settings, notes, apps, wallpapers and watch progress stay in your browser.
 
 It only goes online for the features you use: app icons, weather from Open-Meteo, the optional depth model from Hugging Face, and the widgets you connect yourself. Sign-in tokens you add stay in your browser and are left out of backups.
 
-Home Tab installs with **no access to any website**. When a widget needs one, it asks for that site only, and you can turn it off again under Settings, Website access.
+Startdeck installs with **no access to any website**. When a widget needs one, it asks for that site only, and you can turn it off again under Settings, Website access.
 
 | Asked for | When |
 | --- | --- |
@@ -38,7 +38,7 @@ Home Tab installs with **no access to any website**. When a widget needs one, it
 
 ## Based on BetterTab
 
-Home Tab is based on [BetterTab](https://github.com/rahul-codes-insta/better-tab) by [Rahul Codes](https://github.com/rahul-codes-insta) and its contributors, used under the MIT licence. Home Tab is a separate project and isn't run or endorsed by them.
+Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-tab) by [Rahul Codes](https://github.com/rahul-codes-insta) and its contributors, used under the MIT licence. Startdeck is a separate project and isn't run or endorsed by them.
 
 ## Credits
 
