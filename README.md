@@ -70,12 +70,12 @@ No widgets are added for you. Pick the ones you want, one at a time.
 
 Startdeck is waiting for review on the Chrome Web Store. Until it is there, you can add it yourself in about a minute:
 
-1. [Download the code](https://github.com/nxbeeeel/startdeck/archive/refs/heads/main.zip) and unzip it. Keep the folder somewhere it can stay, because Chrome loads Startdeck from it.
+1. [Download the latest release](https://github.com/nxbeeeel/startdeck/releases/latest) (the file ending in `.zip` under Assets) and unzip it. Keep the folder somewhere it can stay, because Chrome loads Startdeck from it.
 2. Open `chrome://extensions` and turn on **Developer mode** at the top right.
 3. Press **Load unpacked** and choose the folder that has `manifest.json` directly inside it.
 4. Open a new tab. If Chrome asks, choose **Keep it**.
 
-**To update:** export a backup first (open Settings, turn on **Advanced**, then **Backup**). Then download the code again, replace the files in the same folder and press the reload button on Startdeck's card in `chrome://extensions`.
+**To update:** export a backup first (open Settings, turn on **Advanced**, then **Backup**). Then download the latest release, replace the files in the same folder and press the reload button on Startdeck's card in `chrome://extensions`.
 
 <details>
 <summary><b>Something went wrong?</b></summary>
