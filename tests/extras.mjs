@@ -15,7 +15,7 @@ const EDI = { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London'
 const KOC = { name: 'Kochi', lat: 9.9312, lon: 76.2673, tz: 'Asia/Kolkata' };
 const pray = (place, over = {}) => ({ place, method: 'MuslimWorldLeague', madhab: 'shafi', adj: {}, ...over });
 
-const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 180000);
+const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 280000);
 let b;
 try {
   b = await chrome(root);
@@ -105,6 +105,31 @@ try {
   check('countdown: nothing spills out', (await t.ev(cdSpill)) === '[]', await t.ev(cdSpill));
   check('countdown: kept in backups', await t.ev("import(chrome.runtime.getURL('js/backup.js')).then((m)=>m.backupText()).then((s)=>s.includes('Moved house'))"));
   await sleep(500); await t.shot('countdown');
+
+  /* ---------- own quotes ---------- */
+  await reload([W('q0', 'quotes', { quotes: [], every: 'day' }, '4x2')]);
+  check('quotes: none come with it', /Write your own[\s\S]*Add a quote/.test(await t.ev(textOf('q0'))), await t.ev(textOf('q0')));
+  await t.ev(clickIn('.widget[data-id="q0"] button', 'Add a quote'), true); await sleep(600);
+  await t.ev("document.querySelector('.qt-input').value = 'First line of mine\\n\\n  Second   line of mine \\n'; document.querySelector('.pt-form .primary').click()"); await sleep(800);
+  const stored = () => t.ev("chrome.storage.local.get('state').then(({state})=>state.profiles.find((p)=>p.id===state.activeProfile).widgets.find((w)=>w.id==='q0').data)");
+  check('quotes: one per line, blank lines left out', (await stored()).quotes.join('|') === 'First line of mine|Second line of mine', JSON.stringify(await stored()));
+  const one = await t.ev("document.querySelector('.widget[data-id=q0] .qt-text').textContent");
+  await t.ev("document.querySelector('.widget[data-id=q0] .qt-next').click()"); await sleep(300);
+  const two = await t.ev("document.querySelector('.widget[data-id=q0] .qt-text').textContent");
+  check('quotes: Next shows the other one', one !== two && /of mine/.test(two), one + ' / ' + two);
+  await t.close(); t = await b.open();
+  check('quotes: the same one for the whole day', (await t.ev("document.querySelector('.widget[data-id=q0] .qt-text').textContent")) === one);
+  await reload([W('q0', 'quotes', { quotes: ['Alpha', 'Beta', 'Gamma'], every: 'tab' }, '4x2')]);
+  const seen = [await t.ev("document.querySelector('.qt-text').textContent")];
+  await t.close(); t = await b.open(); seen.push(await t.ev("document.querySelector('.qt-text').textContent"));
+  check('quotes: a different one on each new tab', seen[0] !== seen[1], seen.join());
+  const long = 'This is a very long line of my own that keeps going to see that it gets smaller and then is cut neatly. '.repeat(4).trim();
+  await reload([W('q1', 'quotes', { quotes: [long], every: 'day' }, '2x2'), W('q2', 'quotes', { quotes: ['Keep going.'], every: 'day' }, '4x2', 0.2), W('q3', 'quotes', { quotes: [long], every: 'day' }, '4x4', 0.55), W('q4', 'quotes', { quotes: ['Averylongwordwithoutanyspaceatallthatcannotwrapnormally'], every: 'day' }, '2x4', 0, 0.3)]);
+  await sleep(500);
+  const qtSpill = "JSON.stringify([...document.querySelectorAll('.qt')].filter((e)=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1||e.querySelector('.qt-text').offsetHeight>e.querySelector('.qt-box').clientHeight+1||e.querySelector('.qt-text').scrollWidth>e.querySelector('.qt-text').clientWidth+1).map((e)=>[e.className,e.querySelector('.qt-text').offsetHeight,e.querySelector('.qt-box').clientHeight]))";
+  check('quotes: long text stays inside', (await t.ev(qtSpill)) === '[]', await t.ev(qtSpill));
+  check('quotes: kept in backups', await t.ev("import(chrome.runtime.getURL('js/backup.js')).then((m)=>m.backupText()).then((s)=>s.includes('Keep going.'))"));
+  await t.shot('quotes');
 
   check('no script errors', b.errors.length === 0, b.errors.slice(0, 3).join(' // '));
 } catch (e) { check('test run', false, e.stack); }

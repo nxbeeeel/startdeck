@@ -2960,16 +2960,16 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 /* ---------- prayer times ---------- */
 /* Same family as the world clock: flat card, bold Inter, a thin line and the red "now" dot.
    Drawn at 183px per 2x2; --u is one of those pixels at the widget's real size. */
-.widget:is(.type-prayer, .type-countdown) {
+.widget:is(.type-prayer, .type-countdown, .type-quotes) {
   --pt-text: #fff; --pt-muted: rgba(255,255,255,.56); --pt-line: rgba(255,255,255,.14);
   --pt-dot: rgba(255,255,255,.4); --pt-ring: #14191b; --pt-em: #ff6b84; --pt-now: #ff3b5c;
 }
-.widget:is(.type-prayer, .type-countdown).theme-own {
+.widget:is(.type-prayer, .type-countdown, .type-quotes).theme-own {
   --pt-text: #1d1d1f; --pt-muted: rgba(0,0,0,.5); --pt-line: rgba(0,0,0,.09);
   --pt-dot: rgba(0,0,0,.2); --pt-ring: #fff; --pt-em: #e11d45;
   background: #fff; border-color: rgba(0,0,0,.05); box-shadow: 0 14px 36px rgba(0,0,0,.22);
 }
-.widget:is(.type-prayer, .type-countdown) .w-body { container-type: size; padding: 0; overflow: hidden; }
+.widget:is(.type-prayer, .type-countdown, .type-quotes) .w-body { container-type: size; padding: 0; overflow: hidden; }
 .pt { --u: min(100cqw / 181, 100cqh / 181); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; color: var(--pt-text); font-variant-numeric: tabular-nums; padding: calc(var(--u) * 18) calc(var(--u) * 17) calc(var(--u) * 15); }
 .size-4x2 .pt { --u: min(100cqw / 382, 100cqh / 181); padding-inline: calc(var(--u) * 19); padding-top: calc(var(--u) * 17); }
 .size-2x4 .pt { --u: min(100cqw / 181, 100cqh / 382); padding-inline: calc(var(--u) * 16); }
@@ -3111,3 +3111,18 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .cd-ends:empty { display: none; }
 .cd.pt-empty .pt-track { margin: auto 0; }
 .pt-input[type="date"], .pt-input[type="time"] { color-scheme: dark; }
+
+/* ---------- own quotes ---------- */
+/* The words are the card. Under them the thin line marks where this one sits in your list. */
+.qt-box { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.qt-text { margin: 0; width: 100%; font-weight: 700; letter-spacing: -.02em; line-height: 1.24; text-wrap: pretty; }
+.qt-text.qt-cut { flex: none; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.qt-foot { display: flex; align-items: center; gap: calc(var(--u) * 10); margin-top: calc(var(--u) * 10); min-height: 22px; }
+.qt-foot .pt-track { flex: 1; margin-inline: 5px 3px; }
+.qt-count { flex: none; font-size: max(9px, calc(var(--u) * 10)); font-weight: 600; color: var(--pt-muted); }
+.qt-next { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0 0 2px; border: 0; border-radius: 50%; background: var(--pt-line); color: var(--pt-text); font: 700 15px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.qt-next:hover { background: var(--pt-dot); }
+.qt-next:focus-visible { outline: 2px solid var(--pt-now); outline-offset: 2px; }
+.qt.pt-empty .pt-track { margin: auto 0; }
+.qt-input { resize: vertical; min-height: 96px; line-height: 1.5; }
+.menu .qt-seg button:first-child { flex: 1; }
