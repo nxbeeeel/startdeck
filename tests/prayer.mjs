@@ -37,8 +37,8 @@ check('after Isha the next prayer is tomorrow’s Fajr', () => {
 });
 check('the day is the place’s day, not this computer’s', () => assert.equal(dayAt(new Date(Date.UTC(2026, 11, 21, 20)), 'Asia/Kolkata').getDate(), 22));
 check('unverified presets are not offered', () => { for (const m of ['France15', 'France18', 'Oman', 'UAE', 'Custom']) assert.ok(!METHODS.some(([id]) => id === m), m); });
-const GONE = ['Dubai', 'Turkey', 'JAKIM', 'Kementerian', 'Algeria', 'Tunisia', 'Morocco', 'Jordan'];
-check('the offered methods are exactly the confirmed ones', () => assert.deepEqual(METHODS.map(([id]) => id), ['MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'UmmAlQuraRamadan', 'NorthAmerica', 'Kuwait', 'Qatar', 'MoonsightingCommittee', 'Singapore', 'Russia', 'Gulf', 'UOIF', 'Tehran', 'ShiaIthnaAshari']));
+const GONE = ['Dubai', 'Turkey', 'JAKIM', 'Kementerian', 'Algeria', 'Tunisia', 'Morocco', 'Jordan', 'Qatar'];
+check('the offered methods are exactly the confirmed ones', () => assert.deepEqual(METHODS.map(([id]) => id), ['MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'UmmAlQuraRamadan', 'NorthAmerica', 'Kuwait', 'MoonsightingCommittee', 'Singapore', 'Russia', 'Gulf', 'UOIF', 'Tehran', 'ShiaIthnaAshari']));
 check('a saved hidden method gives no times, is not replaced and says why', () => {
   for (const method of [...GONE, 'France15', 'Custom']) {
     const d = { place: places.Kochi, method, madhab: 'hanafi', adj: { asr: 2 } };

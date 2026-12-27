@@ -35,7 +35,7 @@ try {
   await openSetup('p1', 'Choose your city');
   let f = await form();
   check('setup: nothing is chosen beforehand, Save is off', f.pressed === 0 && f.row === 'Choose a method' && f.off && /a city, a calculation method and an Asr school/.test(f.hint), JSON.stringify(f));
-  check('setup: method list, two Asr choices, five steppers', (await t.ev("[document.querySelectorAll('.pt-methods button').length === 15, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length].join()")) === 'true,2,5');
+  check('setup: method list, two Asr choices, five steppers', (await t.ev("[document.querySelectorAll('.pt-methods button').length === 14, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length].join()")) === 'true,2,5');
   check('setup: says By the maker of Deen.in', /By the maker of Deen\.in/.test(await t.ev("document.querySelector('.pt-form').innerText")));
   await t.shot('prayer-setup-empty');
 

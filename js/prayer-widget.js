@@ -23,7 +23,6 @@ export const METHODS = [
   ['UmmAlQuraRamadan', 'Umm al-Qura, Ramadan', ''], // pray (120 minutes)
   ['NorthAmerica', 'North America (ISNA)', ''], // adhan
   ['Kuwait', 'Kuwait', ''], // adhan, aladhan
-  ['Qatar', 'Qatar', ''], // adhan, aladhan
   ['MoonsightingCommittee', 'Moonsighting Committee', ''], // moon, adhan
   ['Singapore', 'Singapore', ''], // adhan
   ['Russia', 'Russia', ''], // pray, aladhan
@@ -43,6 +42,8 @@ const HIDDEN = {
   Tunisia: 'Tunisia', // Dhuhr offset unconfirmed
   Morocco: 'Morocco', // minute offsets unconfirmed
   Jordan: 'Jordan', // aladhan adds 5 minutes to Maghrib, the library does not
+  // The authority's printed Doha table (https://www.qatarch.com/ramadan) has Maghrib and Isha later.
+  Qatar: 'Qatar',
 };
 export const MADHABS = [['shafi', 'Standard'], ['hanafi', 'Hanafi']];
 export const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
