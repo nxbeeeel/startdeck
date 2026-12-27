@@ -2,7 +2,7 @@
 import './node-shim.mjs';
 import assert from 'node:assert/strict';
 import { calculatePrayerTimes } from '../vendor/prayer-times-kit/prayer-times-kit.js';
-import { METHODS, timesFor, nextPrayer, until, dayAt } from '../js/prayer-widget.js';
+import { METHODS, timesFor, nextPrayer, until, dayAt, view } from '../js/prayer-widget.js';
 
 const places = {
   Edinburgh: { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London' },
@@ -38,5 +38,12 @@ check('after Isha the next prayer is tomorrow’s Fajr', () => {
 check('the day is the place’s day, not this computer’s', () => assert.equal(dayAt(new Date(Date.UTC(2026, 11, 21, 20)), 'Asia/Kolkata').getDate(), 22));
 check('unverified presets are not offered', () => { for (const m of ['France15', 'France18', 'Oman', 'UAE', 'Custom']) assert.ok(!METHODS.some(([id]) => id === m), m); });
 check('every offered preset gives times', () => { for (const [m] of METHODS) assert.ok(timesFor({ ...data, method: m }, noon).dhuhr, m); });
-check('countdown wording', () => { assert.equal(until(80 * 60000), 'in 1h 20m'); assert.equal(until(30000), 'in 1m'); assert.equal(until(7200000), 'in 2h'); });
+check('countdown wording', () => { assert.equal(until(80 * 60000), 'in 1h 20m'); assert.equal(until(30000), 'in 1 min'); assert.equal(until(54 * 60000), 'in 54 min'); assert.equal(until(7200000), 'in 2h'); });
+check('the line: before Fajr, between prayers, and tomorrow after Isha', () => {
+  const at = (h, m = 0) => view(data, new Date(Date.UTC(2026, 11, 21, h, m)));
+  const early = at(-1, 0); // 04:30 in Kochi
+  assert.equal(early.next.key, 'fajr'); assert.equal(early.plus, 0); assert.ok(early.at > 0 && early.at < 10, `early ${early.at}`);
+  const mid = at(8); assert.equal(mid.next.key, 'asr'); assert.ok(mid.at > 30 && mid.at < 50, `mid ${mid.at}`);
+  const late = at(17); assert.equal(late.next.key, 'fajr'); assert.equal(late.plus, 1); assert.ok(late.at > 0 && late.at < 10, `late ${late.at}`);
+});
 process.exit(n ? 1 : 0);

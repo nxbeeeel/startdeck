@@ -26,14 +26,21 @@ try {
   await reload([W('p1', 'prayer', { method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }, '4x2')]);
   check('asks for a city first', /Choose your city/.test(await t.ev(textOf('p1'))), await t.ev(textOf('p1')));
   await t.ev(clickIn('.widget[data-id="p1"] button', 'Choose your city'), true); await sleep(700);
-  check('the form offers method, madhab and five adjustments', (await t.ev("[document.querySelectorAll('.pt-form select').length, document.querySelectorAll('.pt-adj input').length, document.querySelector('.pt-form .primary').disabled].join()")) === '2,5,true');
+  check('the form has method, madhab and five steppers, Save waits for a place', (await t.ev("[document.querySelectorAll('.pt-methods button').length > 20, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length, document.querySelector('.pt-form .primary').disabled].join()")) === 'true,2,5,true');
+  await t.ev("document.querySelector('.pt-select').click()"); await sleep(300);
+  await t.ev(clickIn('.pt-methods button', 'Egyptian'));
+  await t.ev("document.querySelectorAll('.pt-step button')[1].click()");
+  await t.ev("document.querySelectorAll('.pt-seg button')[1].click()");
+  check('method, Asr and minutes can be changed', (await t.ev("[document.querySelector('.pt-select span').textContent, document.querySelector('.pt-methods').hidden, document.querySelector('.pt-step output').textContent, document.querySelectorAll('.pt-seg button')[1].getAttribute('aria-pressed')].join()")) === 'Egyptian,true,+1,true');
   await t.shot('prayer-settings');
-  await reload([W('p1', 'prayer', pray(EDI), '4x2'), W('p2', 'prayer', pray(KOC, { madhab: 'hanafi' }), '4x4', 0.45), W('p3', 'prayer', pray(KOC), '2x2', 0, 0.4)]);
+  await reload([W('p1', 'prayer', pray(EDI), '4x2'), W('p2', 'prayer', pray(KOC, { madhab: 'hanafi' }), '4x4', 0.45), W('p3', 'prayer', pray(KOC), '2x2', 0, 0.4), W('p4', 'prayer', pray(EDI), '2x4', 0.2, 0.3)]);
   const wide = await t.ev(textOf('p1'));
-  check('wide: place, times, method and the mosque line', /Edinburgh/.test(wide) && /Fajr[\s\S]*Sunrise[\s\S]*Isha/.test(wide) && /Muslim World League/.test(wide) && /local mosque/.test(wide), wide);
-  check('large: Hanafi shown', /Hanafi Asr/.test(await t.ev(textOf('p2'))), await t.ev(textOf('p2')));
-  check('small: next prayer and method', /in \d/.test(await t.ev(textOf('p3'))) && /Muslim World League/.test(await t.ev(textOf('p3'))), await t.ev(textOf('p3')));
-  check('nothing spills out of any size', await t.ev("[...document.querySelectorAll('.type-prayer .pt')].every((e)=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1)"), await t.ev("JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].map((e)=>[e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]))"));
+  check('wide: city, countdown and the five prayers', /Edinburgh/.test(wide) && /in \d/.test(wide) && /Fajr[\s\S]*Dhuhr[\s\S]*Asr[\s\S]*Maghrib[\s\S]*Isha/.test(wide), wide);
+  const large = await t.ev(textOf('p2'));
+  check('large: Sunrise, method, Hanafi', /Sunrise/.test(large) && /Muslim World League, Hanafi Asr/.test(large), large);
+  check('small: next prayer and countdown', /in \d/.test(await t.ev(textOf('p3'))) && /Kochi/.test(await t.ev(textOf('p3'))), await t.ev(textOf('p3')));
+  const spill = "JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].filter((e)=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map((e)=>[e.className,e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]))";
+  check('nothing spills out of any size', (await t.ev(spill)) === '[]', await t.ev(spill));
   await sleep(600); await t.shot('prayer');
 
   check('no script errors', b.errors.length === 0, b.errors.slice(0, 3).join(' // '));

@@ -2715,7 +2715,7 @@ const widgetLayer = $('#widgetLayer');
 function updateWidgetBounds() {
   const top = dockStack.getBoundingClientRect().top;
   widgetLayer.style.setProperty('--w-bottom', Math.max(120, innerHeight - top + 14) + 'px');
-  if (state) widgets.render(); // the grid ends just above the bar
+  if (state) { setClock24(state.settings.clock24); widgets.render(); } // the grid ends just above the bar; this can be the first draw
 }
 addEventListener('resize', updateWidgetBounds);
 new ResizeObserver(updateWidgetBounds).observe(dockStack);

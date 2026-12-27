@@ -38,7 +38,6 @@ const ROWS = [PRAYERS[0], ['sunrise', 'Sunrise'], ...PRAYERS.slice(1)];
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11c0-4 4-6 8-8 4 2 8 4 8 8v10"/><path d="M2.5 21h19M9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/></svg>';
 
 const methodName = (id) => (METHODS.find((m) => m[0] === id) || METHODS[0])[1];
-const madhabName = (id) => (id === 'hanafi' ? 'Hanafi Asr' : 'Standard Asr');
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The calendar day at the place, as a date on this computer at midday (the library reads the day only). */
@@ -69,7 +68,31 @@ export function nextPrayer(data, now = new Date()) {
 export function until(ms) {
   const min = Math.max(1, Math.ceil(ms / 60000));
   const h = Math.floor(min / 60), m = min % 60;
-  return 'in ' + [h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ');
+  return h ? `in ${h}h${m ? ` ${m}m` : ''}` : `in ${m} min`;
+}
+
+/**
+ * What the card draws: the day the next prayer falls on (tomorrow after Isha), where "now" sits on
+ * the five-prayer line (0 to 100, prayers at 10, 30, 50, 70, 90) and how far it is to the next one (0 to 1).
+ */
+export function view(data, now = new Date()) {
+  const next = nextPrayer(data, now);
+  if (!next) return { next: null, day: timesFor(data, now), plus: 0, at: 0, part: 0 };
+  const today = timesFor(data, now);
+  const plus = PRAYERS.every(([k]) => !today[k] || today[k] <= now) ? 1 : 0;
+  const day = plus ? timesFor(data, now, plus) : today;
+  const n = PRAYERS.findIndex(([k]) => k === next.key);
+  // The prayer before the next one: earlier today, or else the last one of the day before.
+  let i = n - 1, prev = null;
+  while (i >= 0 && !day[PRAYERS[i][0]]) i--;
+  if (i >= 0) prev = day[PRAYERS[i][0]];
+  else {
+    const before = timesFor(data, now, plus - 1);
+    prev = [...PRAYERS].reverse().map(([k]) => before[k]).find((t) => t && t < next.at) || null;
+  }
+  const part = prev ? Math.max(0, Math.min(1, (now - prev) / (next.at - prev))) : 0;
+  const from = i >= 0 ? 10 + 20 * i : 0, to = 10 + 20 * n;
+  return { next, day, plus, at: from + part * (to - from), part };
 }
 
 const el = (tag, cls, text) => {
@@ -79,54 +102,134 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+/** A time as big digits, with "am"/"pm" and the estimate sign set small beside them. */
+function clockInto(node, text, estimated) {
+  const [digits, ap] = text.split(' ');
+  node.replaceChildren();
+  if (estimated) node.append(el('small', '', '≈'));
+  node.append(digits);
+  if (ap) node.append(el('small', '', ap));
+  return node;
+}
+
+// The line with a dot for each prayer and the red "now" dot.
+function line(marks, at) {
+  const t = el('div', 'pt-track');
+  t.setAttribute('aria-hidden', 'true');
+  const done = el('u');
+  done.style.width = at + '%';
+  t.append(done);
+  marks.forEach((cls, i) => { const d = el('i', cls); d.style.left = 10 + 20 * i + '%'; t.append(d); });
+  if (at != null) { const b = el('b'); b.style.left = at + '%'; t.append(b); }
+  return t;
+}
+
 function mount(body, w, api) {
-  const title = body.closest('.widget')?.querySelector('.w-name');
   let last = '';
   function draw() {
     const d = w.data;
     if (!d.place) {
-      const box = el('div', 'pt-empty');
-      const art = el('span', 'pt-art');
-      art.innerHTML = ICON;
-      const b = el('button', '', 'Choose your city');
+      const card = el('div', 'pt pt-empty');
+      const b = el('button', 'pt-choose', 'Choose your city');
       b.type = 'button';
       b.addEventListener('click', () => api.connect());
-      box.append(art, el('p', '', 'Prayer times for where you are.'), b);
-      body.replaceChildren(box);
+      const t = line(['', '', '', '', ''], null);
+      t.querySelector('u').remove();
+      card.append(el('span', 'pt-title', 'Prayer times'), el('span', 'pt-meta', 'Today’s times for your city'), t, b);
+      body.replaceChildren(card);
       return;
     }
-    if (title) title.textContent = d.place.name;
-    let day, next;
     const now = new Date();
-    try { day = timesFor(d, now); next = nextPrayer(d, now); } catch (e) { note('prayer times', e); body.replaceChildren(el('p', 'pt-foot', 'Times could not be worked out. Check the place in Settings.')); return; }
-    const time = (t) => (t ? fmtTime(t, { tz: d.place.tz }) : 'Not worked out');
-    const key = JSON.stringify([d, time(day.dhuhr), next?.key, next && until(next.at - now)]);
+    let v;
+    try { v = view(d, now); } catch (e) {
+      note('prayer times', e);
+      const card = el('div', 'pt pt-empty');
+      card.append(el('span', 'pt-title', 'Prayer times'), el('p', 'pt-meta pt-error', 'Times could not be worked out. Check the place in Settings.'));
+      body.replaceChildren(card);
+      return;
+    }
+    const { next, day, plus, at, part } = v;
+    const time = (t) => fmtTime(t, { tz: d.place.tz });
+    const countdown = next ? until(next.at - now) : '';
+    const key = JSON.stringify([d, w.size, plus, +day.dhuhr, next?.key, countdown, Math.round(at * 2), time(now).length]);
     if (key === last) return;
     last = key;
 
-    const hero = el('div', 'pt-next');
-    if (next) hero.append(el('span', 'pt-next-name', next.name), el('strong', 'pt-next-time', (next.estimated ? '≈ ' : '') + time(next.at)), el('span', 'pt-next-in', until(next.at - now)));
-    else hero.append(el('span', 'pt-next-name', 'Next time not worked out'));
-    const list = el('div', 'pt-list');
-    let estimated = !!next?.estimated, missing = false;
-    for (const [k, name] of ROWS) {
-      const row = el('div', 'pt-row' + (k === 'sunrise' ? ' pt-sun' : '') + (next && k === next.key && day[k] && +day[k] === +next.at ? ' on' : ''));
-      const est = !!day.estimated[k];
-      estimated ||= est;
-      missing ||= !day[k];
-      row.append(el('span', 'pt-name', name), el('span', 'pt-time', day[k] ? (est ? '≈ ' : '') + time(day[k]) : '·'));
-      if (!day[k]) row.title = `${name} could not be worked out today. Ask your local mosque.`;
-      else if (est) row.title = `${name} is an estimate for this latitude.`;
-      list.append(row);
+    const size = w.size, tall = size === '2x4' || size === '4x4';
+    const card = el('div', 'pt pt-' + size);
+    const head = el('div', 'pt-head');
+    const meta = el('span', 'pt-meta');
+    if (next) meta.append(el('em', '', countdown), ', ');
+    meta.append(d.place.name);
+    meta.title = d.place.name;
+    head.append(el('span', 'pt-title', next ? next.name : 'Next time not worked out'), meta);
+
+    const big = el('strong', 'pt-big');
+    if (next) clockInto(big, time(next.at), next.estimated);
+    if (next?.estimated) big.title = `${next.name} is an estimate for this latitude.`;
+
+    if (size === '4x2' || size === '4x4') { const top = el('div', 'pt-top'); top.append(head, big); card.append(top); }
+    else card.append(head, big);
+
+    const past = (k) => !!day[k] && day[k] <= now;
+    const isNext = (k) => !!next && k === next.key;
+    const describe = (cell, k, name) => {
+      if (!day[k]) cell.title = `${name} could not be worked out${plus ? ' for tomorrow' : ' today'}. Ask your local mosque.`;
+      else if (day.estimated[k]) cell.title = `${name} is an estimate for this latitude.`;
+    };
+    const value = (k) => (day[k] ? clockInto(el('b'), time(day[k]), !!day.estimated[k]) : el('b', 'pt-none', '–'));
+    const marks = (ring) => PRAYERS.map(([k]) => (ring && isNext(k) ? 'on' : ''));
+
+    if (size === '2x2') {
+      const ticks = el('div', 'pt-ticks');
+      ticks.setAttribute('aria-label', PRAYERS.map(([k, n]) => `${n} ${day[k] ? time(day[k]) : 'not worked out'}`).join(', '));
+      ticks.setAttribute('role', 'img');
+      for (const [k, name] of PRAYERS) ticks.append(el('span', isNext(k) ? 'on' : '', name[0]));
+      card.append(line(marks(false), at), ticks);
+    } else if (size === '4x2') {
+      const cols = el('div', 'pt-cols');
+      cols.setAttribute('role', 'list');
+      for (const [k, name] of PRAYERS) {
+        const cell = el('div', isNext(k) ? 'on' : past(k) ? 'past' : '');
+        cell.setAttribute('role', 'listitem');
+        cell.append(el('span', '', name), value(k));
+        describe(cell, k, name);
+        cols.append(cell);
+      }
+      card.append(line(marks(true), at), cols);
+    } else if (tall) {
+      const rows = el('div', 'pt-rows');
+      rows.setAttribute('role', 'list');
+      for (const [k, name] of ROWS) {
+        const row = el('div', 'pt-row' + (k === 'sunrise' ? ' pt-sun' : '') + (isNext(k) ? ' on' : past(k) ? ' past' : ''));
+        row.setAttribute('role', 'listitem');
+        const text = el('div', 'pt-line');
+        text.append(el('span', '', name), value(k));
+        row.append(text);
+        if (isNext(k)) {
+          const bar = el('div', 'pt-track');
+          bar.setAttribute('aria-hidden', 'true');
+          const done = el('u'), dot = el('b');
+          done.style.width = dot.style.left = part * 100 + '%';
+          bar.append(done, dot);
+          row.append(bar);
+        }
+        describe(row, k, name);
+        rows.append(row);
+      }
+      const foot = el('div', 'pt-foot');
+      const method = methodName(d.method) + (d.madhab === 'hanafi' ? ', Hanafi Asr' : '');
+      const estimated = ROWS.some(([k]) => day.estimated[k]);
+      const missing = ROWS.some(([k]) => !day[k]);
+      const warn = missing ? 'Some times not worked out' : estimated ? '≈ estimated here' : '';
+      const left = el('span', 'pt-method', method);
+      left.title = method;
+      foot.append(left);
+      const right = warn || (plus ? 'Tomorrow' : size === '4x4' ? 'Follow your local mosque' : '');
+      if (right) foot.append(el('span', warn ? 'pt-warn' : '', right));
+      card.append(rows, foot);
     }
-    const foot = el('div', 'pt-foot');
-    foot.append(el('span', 'pt-method', `${methodName(d.method)} · ${madhabName(d.madhab)}`));
-    if (estimated) foot.append(el('span', 'pt-warn', '≈ estimated for this latitude.'));
-    if (missing) foot.append(el('span', 'pt-warn', '· not worked out today.'));
-    foot.append(el('span', 'pt-mosque', 'Follow your local mosque.'));
-    const wrap = el('div', 'pt');
-    wrap.append(hero, list, foot);
-    body.replaceChildren(wrap);
+    body.replaceChildren(card);
   }
   const timer = setInterval(() => { if (!body.isConnected) clearInterval(timer); else draw(); }, 15000);
   draw();
@@ -137,19 +240,29 @@ const connect = {
   render(box, w, { done, close }) {
     const d = w.data;
     const draft = { place: d.place || null, method: d.method || 'MuslimWorldLeague', madhab: d.madhab || 'shafi', adj: { ...d.adj } };
-    const form = el('div', 'pt-form');
-    const status = el('p', 'wcn-hint', '');
-    const chosenLine = el('p', 'pt-chosen', '');
-    const save = el('button', 'btn primary', 'Save');
+    const button = (cls, text, onClick) => {
+      const b = el('button', cls, text);
+      b.type = 'button';
+      if (onClick) b.addEventListener('click', onClick);
+      return b;
+    };
+    const label = (text) => el('p', 'pt-label', text);
+
+    const status = el('p', 'wcn-hint pt-status', '');
+    status.setAttribute('role', 'status');
+    const chosen = el('div', 'pt-chosen');
+    const save = button('btn primary', 'Save', () => { Object.assign(w.data, draft); done(); });
+    const search = el('input', 's-input pt-input');
     const showPlace = () => {
-      chosenLine.textContent = draft.place ? `Place: ${draft.place.name}` : 'No place chosen yet.';
-      save.disabled = !draft.place;
+      const p = draft.place;
+      save.disabled = !p;
+      chosen.hidden = !p;
+      if (p) chosen.replaceChildren(el('b', '', p.name), el('span', '', p.detail || ''), button('pt-change', 'Change', () => search.focus()));
     };
 
-    const search = el('input', 's-input pt-input');
     search.type = 'search';
-    search.placeholder = 'Search a city, then press Enter';
-    search.setAttribute('aria-label', 'City');
+    search.placeholder = 'Search for a city, then press Enter';
+    search.setAttribute('aria-label', 'Search for a city');
     const results = el('div', 'pt-results');
     search.addEventListener('keydown', async (e) => {
       if (e.key !== 'Enter') return;
@@ -158,63 +271,91 @@ const connect = {
       status.textContent = 'Searching…';
       try {
         const found = await searchCities(search.value);
-        status.textContent = found.length ? '' : 'No city found.';
-        results.replaceChildren(...found.map((c) => {
-          const b = el('button', 'pt-result', c.detail ? `${c.name}, ${c.detail}` : c.name);
-          b.type = 'button';
-          b.addEventListener('click', () => { draft.place = { name: c.name, lat: c.lat, lon: c.lon, tz: c.tz || deviceZone() }; results.replaceChildren(); search.value = ''; showPlace(); });
-          return b;
-        }));
+        status.textContent = found.length ? '' : 'No city found. Try another spelling.';
+        results.replaceChildren(...found.map((c) => button('pt-result', c.detail ? `${c.name}, ${c.detail}` : c.name, () => {
+          draft.place = { name: c.name, detail: c.detail || '', lat: c.lat, lon: c.lon, tz: c.tz || deviceZone() };
+          results.replaceChildren();
+          search.value = '';
+          showPlace();
+        })));
       } catch (err) { note('city search', err); status.textContent = 'Search failed. Check your connection.'; }
     });
-    const here = el('button', 'btn ghost', 'Use my location');
-    here.type = 'button';
-    here.addEventListener('click', async () => {
+    const here = button('btn ghost pt-here', 'Use my location', async () => {
       status.textContent = 'Finding you…';
       try {
         const p = await currentPosition();
         draft.place = { name: 'My location', lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3), tz: deviceZone() };
         status.textContent = '';
+        results.replaceChildren();
         showPlace();
       } catch (err) { note('location', err); status.textContent = 'Location is not available. Search for your city instead.'; }
     });
 
-    const field = (label, control) => { const f = el('label', 'pt-field'); f.append(el('span', '', label), control); return f; };
-    const select = (options, value, onChange) => {
-      const s = el('select', 'pt-input');
-      for (const [v, name] of options) { const o = el('option', '', name); o.value = v; s.append(o); }
-      s.value = value;
-      s.addEventListener('change', () => onChange(s.value));
-      return s;
-    };
+    // Calculation method: one row that opens the list in place.
     const methodNote = el('p', 'wcn-hint', '');
-    const showNote = () => { methodNote.textContent = (METHODS.find((m) => m[0] === draft.method) || [])[2] || ''; methodNote.hidden = !methodNote.textContent; };
-    const method = select(METHODS, draft.method, (v) => { draft.method = v; showNote(); });
-    const madhab = select(MADHABS, draft.madhab, (v) => { draft.madhab = v; });
+    const methodRow = button('pt-input pt-select', '', () => open(methods.hidden));
+    const methods = el('div', 'pt-methods');
+    methods.setAttribute('role', 'group');
+    methods.setAttribute('aria-label', 'Calculation method');
+    const open = (yes) => {
+      methods.hidden = !yes;
+      methodRow.setAttribute('aria-expanded', String(yes));
+      if (yes) methods.querySelector('[aria-pressed="true"]')?.focus();
+    };
+    const showMethod = () => {
+      const m = METHODS.find((x) => x[0] === draft.method) || METHODS[0];
+      methodRow.replaceChildren(el('span', '', m[1]), el('i', '', '›'));
+      methodRow.setAttribute('aria-label', `Calculation method: ${m[1]}`);
+      methodNote.textContent = m[2];
+      methodNote.hidden = !m[2];
+      for (const b of methods.children) b.setAttribute('aria-pressed', String(b.dataset.id === m[0]));
+    };
+    for (const [id, name] of METHODS) {
+      const b = button('pt-method-item', name, () => { draft.method = id; showMethod(); open(false); methodRow.focus(); });
+      b.dataset.id = id;
+      methods.append(b);
+    }
+    open(false);
 
-    const adj = el('div', 'pt-adj');
-    for (const [k, name] of PRAYERS) {
-      const input = el('input', 'pt-input');
-      input.type = 'number';
-      input.min = -60; input.max = 60; input.step = 1;
-      input.value = draft.adj[k] || 0;
-      input.addEventListener('input', () => { draft.adj[k] = Math.max(-60, Math.min(60, Math.round(+input.value) || 0)); });
-      adj.append(field(name, input));
+    const seg = el('div', 'pt-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Asr (madhab)');
+    const showAsr = () => { for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.id === draft.madhab)); };
+    for (const [id, name] of MADHABS) {
+      const b = button('', name, () => { draft.madhab = id; showAsr(); });
+      b.dataset.id = id;
+      seg.append(b);
     }
 
-    save.type = 'button';
-    save.addEventListener('click', () => { Object.assign(w.data, draft); done(); });
-    const cancel = el('button', 'btn ghost', 'Cancel');
-    cancel.type = 'button';
-    cancel.addEventListener('click', close);
+    const steps = el('div', 'pt-adj');
+    for (const [k, name] of PRAYERS) {
+      const row = el('div', 'pt-step');
+      const out = el('output');
+      const show = () => { const n = draft.adj[k] || 0; out.textContent = n > 0 ? `+${n}` : String(n).replace('-', '−'); };
+      const step = (by) => () => { draft.adj[k] = Math.max(-60, Math.min(60, (draft.adj[k] || 0) + by)); show(); };
+      const less = button('', '−', step(-1)), more = button('', '+', step(1));
+      less.setAttribute('aria-label', `${name}: one minute earlier`);
+      more.setAttribute('aria-label', `${name}: one minute later`);
+      out.setAttribute('aria-label', `${name}: minutes changed`);
+      show();
+      row.append(el('span', '', name), less, out, more);
+      steps.append(row);
+    }
+
     const actions = el('div', 'wcn-actions');
-    actions.append(el('span'), cancel, save);
-    form.append(search, results, here, status, chosenLine, field('Method', method), methodNote, field('Asr (madhab)', madhab),
-      el('p', 'pt-label', 'Minutes to add or take away, to match your mosque'), adj,
-      el('p', 'wcn-hint', 'These are calculated times. Far from the equator some are estimates. Follow your local mosque.'), actions);
+    actions.append(el('span'), button('btn ghost', 'Cancel', close), save);
+    const form = el('div', 'pt-form');
+    const scroll = el('div', 'pt-scroll');
+    scroll.append(search, results, here, status, chosen,
+      label('Calculation method'), methodRow, methods, methodNote,
+      label('Asr'), seg,
+      label('Match your mosque, in minutes'), steps,
+      el('p', 'wcn-hint', 'Calculated times. Far from the equator some are estimates. Follow your local mosque.'));
+    form.append(scroll, actions);
     box.replaceChildren(form);
     showPlace();
-    showNote();
+    showMethod();
+    showAsr();
   },
 };
 
@@ -223,8 +364,7 @@ export const prayerWidgets = {
     name: 'Prayer times',
     description: 'Today’s prayer times for your city, worked out on this computer.',
     icon: ICON,
-    showName: true, // the chosen place
-    theme: {}, // its own look ("Default"): black and silver
+    theme: {}, // its own look ("Default"): a white card, like the world clock
     size: '4x2',
     sizes: ['2x2', '2x4', '4x2', '4x4'],
     create: () => ({ method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }),
