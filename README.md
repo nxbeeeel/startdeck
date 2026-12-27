@@ -81,16 +81,19 @@ Prayer times are worked out on your computer, with the calculation method and As
 
 ## Install
 
-Startdeck is waiting for review on the Chrome Web Store. Until it is there, you can add it yourself in about a minute:
+**The easiest way** will be the Chrome Web Store. Startdeck is waiting for review there. Until it is approved, you can add it from GitHub in about two minutes. Chrome does not allow one click installs from GitHub, so there are a few steps.
 
-1. [Download the latest release](https://github.com/nxbeeeel/startdeck/releases/latest) (the file ending in `.zip` under Assets) and unzip it. Keep the folder somewhere it can stay, because Chrome loads Startdeck from it.
-2. Open `chrome://extensions` and turn on **Developer mode** at the top right.
-3. Press **Load unpacked** and choose the folder that has `manifest.json` directly inside it.
-4. Open a new tab. If Chrome asks, choose **Keep it**.
+<p align="center"><a href="https://github.com/nxbeeeel/startdeck/releases/latest/download/startdeck.zip"><img src="https://img.shields.io/badge/Download%20Startdeck-startdeck.zip-1f6feb?style=for-the-badge" alt="Download startdeck.zip" height="56"></a></p>
 
-If you installed from GitHub, Chrome does not update Startdeck for you. Startdeck checks GitHub for a newer version at most once a day and shows a note when there is one. A Chrome Web Store copy updates by itself and does not do this.
+1. **Download** [startdeck.zip](https://github.com/nxbeeeel/startdeck/releases/latest/download/startdeck.zip) and double click it. You get a folder called **Startdeck**. Open **START HERE.html** inside it for these steps with pictures.
+2. **Move** the Startdeck folder somewhere it can stay, such as Documents. Chrome runs Startdeck from this folder.
+3. In Chrome, type `chrome://extensions` in the address bar, press Enter, and turn on **Developer mode** (top right).
+4. Press **Load unpacked** and choose the **Startdeck** folder.
+5. Open a new tab. If Chrome asks, choose **Keep it**.
 
-**To update:** export a backup first (open Settings, turn on **Advanced**, then **Backup**). Then download the latest release, replace the files in the same folder and press the reload button on Startdeck's card in `chrome://extensions`.
+**To update without losing your settings:** export a backup (Settings, turn on **Advanced**, **Backup**, **Export**). Download the new startdeck.zip and unzip it. Copy everything in the new Startdeck folder into your old one, replacing files. Then press the reload button on Startdeck in `chrome://extensions`. Do not press **Remove** and do not move the folder.
+
+Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for a newer version at most once a day and shows a note when there is one. A Chrome Web Store copy updates by itself and does not do this.
 
 <details>
 <summary><b>Something went wrong?</b></summary>

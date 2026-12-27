@@ -6,7 +6,7 @@ import { note } from './quiet-errors.js';
 
 export const LATEST_URL = 'https://api.github.com/repos/nxbeeeel/startdeck/releases/latest';
 export const RELEASE_PAGE = 'https://github.com/nxbeeeel/startdeck/releases/latest';
-export const STEPS = '1. Export a backup (Settings, Advanced, Backup).\n2. Download the zip and unzip it.\n3. Replace the files in the same folder.\n4. At chrome://extensions, press reload on Startdeck.\nDon’t press Remove.';
+export const STEPS = '1. Export a backup (Settings, Advanced, Backup).\n2. Download startdeck.zip and unzip it.\n3. Copy everything in the new Startdeck folder into the same folder you loaded before, replacing files.\n4. At chrome://extensions, press reload on Startdeck.\nDon’t press Remove.';
 const KEY = 'upd:gh'; // { at: last try, latest: newest version seen, skipped: version not to show again }
 const DAY = 24 * 60 * 60 * 1000;
 
