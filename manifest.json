@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Startdeck: New Tab Page with Widgets",
   "short_name": "Startdeck",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "A calm new tab page with your apps, widgets, to-do list, notes, weather and search. No account, no ads.",
   "minimum_chrome_version": "116",
   "background": {
@@ -20,6 +20,10 @@
     "search",
     "scripting",
     "declarativeNetRequestWithHostAccess"
+  ],
+  "optional_permissions": [
+    "bookmarks",
+    "downloads"
   ],
   "optional_host_permissions": [
     "https://*/*"

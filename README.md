@@ -62,9 +62,10 @@ No widgets are added for you. Pick the ones you want, one at a time.
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
+| **Bookmarks** | The links from a Chrome bookmarks folder you choose, including the folders inside it. |
 | **Notes** | A notes app that opens over the page. Star a note to keep it at the top. |
 | **Keep watching** | Go back to what you were watching on Prime Video, Netflix and JioHotstar, after you allow each one. |
-| **Backup** | Save your apps, widgets, notes and settings to a file and bring them back on another computer. |
+| **Backup** | Save your apps, widgets, notes and settings to a file and bring them back on another computer. Turn on automatic backups to save one to your Downloads folder, up to once a day when something changes. |
 
 ## Install
 
@@ -116,7 +117,7 @@ Startdeck is waiting for review on the Chrome Web Store. Until it is there, you 
 
 Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather and the widgets you connect. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-A backup file includes your notes, weather location and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins and private calendar address are left out.
+A backup file includes your notes, weather location and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
 
 <details>
 <summary><b>What each Chrome permission is for</b></summary>
@@ -131,6 +132,8 @@ A backup file includes your notes, weather location and Keep watching history, s
 | `identity` | Open Pinterest's sign-in window if you connect Pinterest |
 | `scripting` | Run Keep watching on the streaming services you allow |
 | `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail widget checks your accounts |
+| `bookmarks` (optional) | Show the folder you choose in the Bookmarks widget. Asked when you add the widget. Chrome words it as "Read and change your bookmarks"; Startdeck only reads them |
+| `downloads` (optional) | Save automatic backups and delete Startdeck's own old ones. Asked when you turn automatic backups on. Chrome words it as "Manage your downloads" |
 | Website access (optional) | Nothing at install. Features ask when they need it. One extra, Better app icons, asks for all websites. You can turn access off in Settings |
 
 </details>
@@ -138,9 +141,7 @@ A backup file includes your notes, weather location and Keep watching history, s
 ## What's next
 
 - Get listed on the Chrome Web Store
-- A bookmarks widget
 - A new wallpaper each day, if you want one
-- Automatic backups
 
 These are plans, not promises. Have a better idea? [Tell us](https://github.com/nxbeeeel/startdeck/issues/new/choose).
 
@@ -161,10 +162,13 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/widgets*.js`, `js/team-widgets.js` | The widgets |
 | `js/search.js` | The search box |
 | `js/notes.js` | Notes |
+| `js/bookmarks-widget.js` | The Bookmarks widget |
+| `js/backup.js`, `js/auto-backup.js` | What goes into a backup, and automatic backups |
 | `js/access.js` | Asking for website access |
 | `js/watch-*.js` | Keep watching |
 | `engine.html`, `js/engine.js` | The 3D wallpaper tool |
 | `tests/smoke.mjs` | Checks that the main parts work |
+| `tests/features.mjs` | Checks the Bookmarks widget and automatic backups |
 
 </details>
 

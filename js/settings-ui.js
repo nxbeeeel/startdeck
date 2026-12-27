@@ -64,6 +64,7 @@ export function buildSettings(container, sections, ctx) {
       const input = document.createElement('input');
       input.type = 'checkbox';
       input.className = 'toggle';
+      if (item.inputClass) input.classList.add(item.inputClass);
       input.addEventListener('change', () => commit(item, b, input.checked));
       lab.append(labelBlock(item), input);
       el.append(lab);

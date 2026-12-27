@@ -2893,3 +2893,55 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 /* Settings → Website access */
 #accessList { display: grid; gap: 14px; }
 .access-row .s-title { overflow-wrap: anywhere; }
+
+/* ---------- automatic backups (Settings → Backup) ---------- */
+.ab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ab-row .ab-status { margin: 0; }
+.ab-status.err { color: #ffb4a8; }
+.ab-now { flex: none; }
+
+/* ---------- Bookmarks widget ---------- */
+.type-bookmarks { --bm-ink: var(--text); --bm-muted: rgba(255,255,255,.55); --bm-soft: rgba(255,255,255,.09); --bm-line: rgba(255,255,255,.1); }
+/* Default: brushed silver with black ink. */
+.widget.type-bookmarks.theme-own {
+  --bm-ink: #16181b; --bm-muted: rgba(22,24,27,.55); --bm-soft: rgba(22,24,27,.07); --bm-line: rgba(22,24,27,.1);
+  color: var(--bm-ink); background: linear-gradient(160deg, #fbfcfd 0%, #e6e9ed 55%, #d5d9df 100%); border-color: rgba(255,255,255,.7);
+}
+.type-bookmarks.theme-own .w-body { scrollbar-color: rgba(0,0,0,.18) transparent; }
+.type-bookmarks.theme-own .w-count, .type-bookmarks.theme-own .w-icon { color: var(--bm-muted); }
+.type-bookmarks .w-body { padding: 0 10px 10px; overflow: hidden; }
+.type-bookmarks .w-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: inherit; }
+.bm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 6px; align-content: start; }
+.bm-row {
+  display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 10px; cursor: pointer;
+  background: none; color: inherit; font: 500 13px/1.3 Inter, system-ui, sans-serif; text-align: left; text-decoration: none; transition: background .15s;
+}
+.bm-row:hover, .bm-row:focus-visible { background: var(--bm-soft); }
+.bm-ico { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; }
+/* a silver tile, so both black and white site icons can be seen */
+img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160deg, #d9dde2, #aeb4bd); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.bm-letter { background: linear-gradient(160deg, #4a4f57, #15171a); color: #eef0f3; font: 700 11px Inter, system-ui, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 1px 3px rgba(0,0,0,.25); }
+.bm-ico svg { width: 20px; height: 20px; opacity: .7; }
+.bm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-go { flex: none; width: 13px; height: 13px; opacity: .45; }
+.bm-back {
+  flex: none; align-self: flex-start; max-width: 100%; display: flex; align-items: center; gap: 4px; margin: 0 0 4px 2px; padding: 3px 10px 3px 6px;
+  border: 0; border-radius: 999px; cursor: pointer; background: var(--bm-soft); color: inherit; font: 600 12px Inter, system-ui, sans-serif;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bm-back .bm-go { transform: rotate(180deg); opacity: .6; }
+.bm-note { margin: 6px 8px 2px; font-size: 12px; color: var(--bm-muted); }
+.bm-middle { margin-top: 18px; text-align: center; }
+.bm-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 8px; text-align: center; font-size: 13px; color: var(--bm-muted, rgba(255,255,255,.6)); }
+.bm-empty p { margin: 0; max-width: 240px; }
+.bm-art svg { width: 24px; height: 24px; }
+.bm-empty button { border: 0; cursor: pointer; border-radius: 999px; padding: 8px 16px; background: var(--bm-ink, #fff); color: #fff; font: 600 13px Inter, system-ui, sans-serif; }
+.type-bookmarks:not(.theme-own) .bm-empty button, .w-menu .bm-empty button { background: #eef0f3; color: #111315; }
+.type-bookmarks.size-2x2 .bm-art { display: none; }
+.bm-picker { display: grid; gap: 2px; max-height: min(320px, 45vh); overflow-y: auto; }
+.w-menu .bm-pick, .bm-pick { display: flex; flex-direction: row; justify-content: flex-start; width: 100%; align-items: center; gap: 8px; padding: 7px 10px; border: 0; border-radius: 10px; cursor: pointer; background: none; color: inherit; font: 500 13px Inter, system-ui, sans-serif; text-align: left; }
+.bm-pick:hover, .bm-pick:focus-visible { background: rgba(255,255,255,.1); }
+.bm-pick.on { background: rgba(255,255,255,.16); }
+.bm-pick .bm-name { flex: 1; }
+.bm-num { flex: none; opacity: .5; font-size: 12px; }

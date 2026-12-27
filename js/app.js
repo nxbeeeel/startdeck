@@ -12,6 +12,8 @@ import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
+import { withoutPrivate, backupText } from './backup.js';
+import * as autoBackup from './auto-backup.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import * as access from './access.js';
 import { WATCH_SITES } from './watch-sites.js';
@@ -1403,6 +1405,7 @@ function renderWidgetCards() {
     card.querySelector('.wc-name').textContent = t.name;
     card.querySelector('.wc-desc').textContent = t.description;
     card.addEventListener('click', async () => {
+      t.askOnAdd?.(); // a Chrome permission can only be asked straight from the click
       if (!reducedMotion()) await card.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1.02)' }], { duration: 220, easing: 'cubic-bezier(.3,1.4,.5,1)' }).finished.catch(() => {});
       addSheet.close();
       if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); }
@@ -1706,6 +1709,26 @@ const SETTINGS = [
         ],
       },
       {
+        type: 'toggle', label: 'Automatic backups', inputClass: 'ab-toggle',
+        hint: 'Saved to your Downloads folder, at most once a day, after a change. The newest 10 are kept.',
+        get: () => !!autoBackup.backupInfo().on,
+        set: (v) => { if (v) autoBackup.turnOnBackups(); else autoBackup.turnOffBackups(); },
+      },
+      {
+        type: 'custom',
+        render: (el) => {
+          el.innerHTML = '<div class="ab-row"><div class="s-hint ab-status" role="status"></div><button type="button" class="btn sm ghost ab-now">Back up now</button></div>';
+          el.querySelector('.ab-now').addEventListener('click', () => autoBackup.runAutoBackup({ force: true }));
+        },
+        refresh: (el) => {
+          const info = autoBackup.backupInfo(), line = el.querySelector('.ab-status');
+          line.textContent = autoBackup.backupStatus();
+          line.classList.toggle('err', !!(info.refused || (info.on && info.error)));
+          el.querySelector('.ab-now').hidden = !info.on;
+          el.hidden = !line.textContent;
+        },
+      },
+      {
         type: 'buttons', label: 'Start over', hint: 'Apps, modes, widgets, notes, wallpapers and settings',
         buttons: [{ label: 'Reset everything', kind: 'danger-ghost', onClick: resetEverything }],
       },
@@ -1771,24 +1794,8 @@ async function resetClock() {
   save(); widgets.reset(); settingsUI.refresh();
 }
 
-/** Everything saved, without what must stay on this computer. Used for backups and the rescue file. */
-function withoutPrivate(all) {
-  delete all['broken:state']; // a damaged old setup kept by the start-fresh button can still hold the private details below
-  for (const k of Object.keys(all)) if (/^(pinterest|gitlab|jira|gacc|upd):/.test(k) || k === POP_KEY) delete all[k]; // sign-in and caches stay on this computer
-  // The Events widget's calendar link is a secret address (anyone with it can read the calendar):
-  // it stays on this computer too. After a restore, the widget asks to connect again.
-  for (const p of Array.isArray(all.state?.profiles) ? all.state.profiles : []) {
-    for (const w of Array.isArray(p?.widgets) ? p.widgets : []) {
-      if (w?.type === 'agenda' && w.data?.url) { w.data = { ...w.data }; delete w.data.url; }
-      // Gmail addresses taken off the Google widget's list are personal too.
-      if (w?.data?.hidden) w.data = { ...w.data, hidden: [] };
-    }
-  }
-  return all;
-}
 async function exportBackup() {
-  const all = withoutPrivate(await store.getAll());
-  const blob = new Blob([JSON.stringify({ betterTab: 1, ...all }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([await backupText()], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'startdeck-backup.json';
@@ -2850,6 +2857,22 @@ access.onWanted((origins) => {
 let accessTimer = 0;
 access.onAccess(async () => { await readWatchAllowed(); renderContinue(); clearTimeout(accessTimer); accessTimer = setTimeout(() => { widgets.reset(); settingsUI.refresh(); }, 150); });
 
+// Automatic backups: keep Settings up to date, and say clearly when one fails.
+let failureShown = 0; // one card for each failure, with that failure's reason
+autoBackup.onBackupChange((info) => {
+  if (sdlg.open) settingsUI.refresh();
+  if (!info.on || !info.error) { hideCard('backupNote'); return; }
+  if (failureShown === info.errorAt) return;
+  failureShown = info.errorAt;
+  showCard('backupNote', {
+    kicker: 'Backup not saved', title: 'Automatic backup failed', text: `${info.error}. Your setup is safe in Startdeck.`,
+    buttons: [
+      { label: 'Try again', primary: true, onClick: () => { hideCard('backupNote'); autoBackup.runAutoBackup({ force: true }); } },
+      { label: 'Later', onClick: () => hideCard('backupNote') },
+    ],
+  });
+});
+
 /* Settings → Website access */
 const WATCH_ORIGINS = new Set(Object.values(WATCH_SITES).flatMap((x) => [...x.origins, ...(x.more || [])]));
 async function renderAccess(el) {
@@ -2900,6 +2923,7 @@ async function boot() {
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
   setTimeout(() => readUpdates(), 900); // after the page has settled
+  autoBackup.initBackups();
 
   setTimeout(() => { booted = true; }, 600);
   // Notes opens from its tile, search or a folder via #notes.
