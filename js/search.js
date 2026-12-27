@@ -46,32 +46,22 @@ export function edits(a, b) {
   return prev[b.length];
 }
 
-/** The same letters with one neighbouring pair swapped. */
-function swapped(a, b) {
-  if (a.length !== b.length) return false;
-  const i = [...a].findIndex((c, n) => c !== b[n]);
-  return i >= 0 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
-}
-
 /**
- * A spelling slip: 0 when there is none, else how well it matches (below every real match, which start
- * at 30), and whether it is clear enough for Enter to open the app. When it is not, the app is only
- * shown and Enter still searches, so a normal search is never taken over.
+ * A spelling slip: 0 when there is none, else a mark below every real match (those start at 30).
+ * A guess is only ever shown. Enter still searches, because many slips are real words ("switch" is
+ * one letter from Twitch), so a normal search is never taken over.
  */
 export function typoScore(name, q) {
-  if (q.length < 4) return { s: 0, sure: false };
+  if (q.length < 4) return 0;
   const n = name.toLowerCase();
   const allowed = q.length >= 8 ? 2 : 1;
   const whole = [n, n.replace(/[\s\-_.]+/g, ''), ...n.split(/[\s\-_.]+/)];
   const starts = q.length >= 5 ? whole.flatMap((w) => [w.slice(0, q.length - 1), w.slice(0, q.length), w.slice(0, q.length + 1)]) : [];
-  let best = allowed + 1, sure = false;
+  let best = allowed + 1;
   for (const t of [...whole, ...starts]) {
-    if (Math.abs(t.length - q.length) > allowed) continue;
-    const d = edits(q, t);
-    if (d < best) { best = d; sure = false; }
-    if (d === best && d === 1 && whole.includes(t) && (q.length >= 6 || (q.length === 5 && swapped(q, t)))) sure = true;
+    if (Math.abs(t.length - q.length) <= allowed) best = Math.min(best, edits(q, t));
   }
-  return best <= allowed ? { s: 20 - best, sure } : { s: 0, sure: false };
+  return best <= allowed ? 20 - best : 0;
 }
 
 /** How well an app matches what's typed (0 = no match). */
@@ -89,7 +79,7 @@ export function score(app, q) {
   if (words.map((w) => w[0]).join('').startsWith(q)) return 55;   // "pv" → Prime Video
   let i = 0;
   for (const ch of n) if (ch === q[i]) i++;
-  return i === q.length ? 30 : typoScore(app.name, q).s;            // letters in order, then a spelling slip
+  return i === q.length ? 30 : typoScore(app.name, q);              // letters in order, then a spelling slip
 }
 
 export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), addTask = null }) {
@@ -190,8 +180,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       .sort((x, y) => y.s - x.s)
       .slice(0, 7)
       .map((x) => x.a) : [];
-    // A guess at a misspelling is shown, but Enter still searches unless the slip is an obvious one.
-    if (key !== lastKey) sel = matches[0] && score(matches[0], q) < 30 && !typoScore(matches[0].name, q).sure ? matches.length : 0;
+    // A guess at a misspelling is shown, not picked: Enter still searches.
+    if (key !== lastKey) sel = matches[0] && score(matches[0], q) < 30 ? matches.length : 0;
     lastKey = key;
     root.classList.toggle('has-results', matches.length > 0);
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
@@ -230,7 +220,10 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     hint.innerHTML = app
       ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.say || e.name}`
       : `Press <kbd>Enter</kbd> to search ${e.say || e.name}`;
-    if (app) hint.querySelector('b').textContent = app.name;
+    // Only a guess is on show: say how to choose it.
+    const guess = !app && matches[0] && score(matches[0], q.toLowerCase()) < 30 ? matches[0] : null;
+    if (guess) hint.insertAdjacentHTML('beforeend', '<span class="sr-sep">·</span><kbd>Tab</kbd> for <b></b>');
+    if (app || guess) hint.querySelector('b').textContent = (app || guess).name;
     if (addTask) {
       const b = document.createElement('button');
       b.type = 'button';
