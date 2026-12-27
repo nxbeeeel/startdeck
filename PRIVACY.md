@@ -8,7 +8,8 @@ Startdeck is a new tab page for Chrome, made by Nabeel. It has no account, no ad
 Your apps, modes, settings, notes, to-do lists, wallpapers and widget choices are saved in Chrome's storage on your computer. They are removed when you uninstall Startdeck. Backup files you have saved are separate files and stay until you delete them.
 
 If you turn on these features, this is saved in the same place:
-- **Prayer times widget:** the city you choose (its name and position), the calculation method, Asr choice and any minutes you changed. If you use your location, the position is rounded to about 100 metres before it is saved.
+- **Prayer times widget:** the city you choose (its name and position), the calculation method, Asr choice, any minutes you changed and your mosque's jamaat times if you type them. If you use your location, the position is rounded to about 100 metres before it is saved.
+- **Habits widget:** the habit names you type and the days you ticked (up to 400 days for each).
 - **Countdown and My quotes widgets:** the names, dates, times and quotes you type.
 - **Daily wallpaper:** which wallpapers are in your rotation.
 - **Gmail accounts:** the email addresses signed in to Gmail in this browser, so the widget can link to each inbox. They are left out of backup files. Startdeck does not save your emails.
@@ -18,7 +19,7 @@ If you turn on these features, this is saved in the same place:
 - **Bookmarks widget:** only which folder you chose (its name, and Chrome's number and creation date for it). Your bookmark titles and links are read from Chrome to show the widget. Startdeck does not save them, send them anywhere or put them in backup files. It does not add, change or delete your bookmarks, although Chrome's permission would allow that. To take the permission back, choose Stop reading bookmarks in the widget's settings.
 
 ## Backup files
-If you export a backup, the file is saved to your computer. It includes your apps, notes, to-do lists, settings, weather location, prayer times city and settings, countdowns, quotes, Keep watching history and the name of your bookmarks folder, so keep it somewhere safe. It does not include your wallpaper photos. It is not encrypted.
+If you export a backup, the file is saved to your computer. It includes your apps, notes, to-do lists, settings, weather location, prayer times city, settings and jamaat times, habits and their ticked days, countdowns, quotes, Keep watching history and the name of your bookmarks folder, so keep it somewhere safe. It does not include your wallpaper photos. It is not encrypted.
 
 **Automatic backups** are off until you turn them on. They save the same kind of file, with the same things left out, to the "Startdeck backups" folder inside your Downloads folder. One is saved when you turn them on, then at most one a day if something has changed. Back up now saves one at any time. Startdeck keeps the newest 10 and deletes its older ones. If you clear Chrome's download history, it can no longer delete the files made before that. This needs Chrome's permission to manage downloads, which Startdeck uses only for its own backup files and gives back when you turn automatic backups off.
 
@@ -43,7 +44,7 @@ Some features need the internet. They contact these services directly from your 
 
 Prayer times are calculated on your computer by a library included in Startdeck (prayer-times-kit, by the maker of Deen.in). Startdeck does not contact deen.in. If you press Use my location in the prayer widget, Startdeck does not send your position anywhere. Chrome may use its own location service to work out where you are.
 
-The countdown, quotes and daily wallpaper send nothing.
+The habits, countdown, quotes and daily wallpaper send nothing. A to-do you add from the search bar is saved in your list and is not sent to any search service.
 
 ## Optional permissions
 Bookmarks and downloads are not asked for when you install. Chrome asks for bookmarks when you add the Bookmarks widget, and for downloads when you turn on automatic backups. If you say no, the rest of Startdeck works as before.

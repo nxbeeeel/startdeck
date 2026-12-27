@@ -206,6 +206,20 @@ export function view(data, now = new Date()) {
   return { next, day, plus, at: from + part * (to - from), part };
 }
 
+// The mosque's own jamaat times, typed by the person as "HH:MM". Never worked out, filled in or fetched.
+export const JAMAAT = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['jumuah', 'Jumu’ah'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
+const isTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+
+/**
+ * The typed jamaat time for a prayer on a day (from dayAt), or ''. On a Friday, Dhuhr shows the
+ * Jumu’ah time, and nothing when none is typed: the everyday Dhuhr time would be wrong then.
+ */
+export function jamaatFor(data, key, date) {
+  const t = data.jamaat?.[key === 'dhuhr' && date.getDay() === 5 ? 'jumuah' : key];
+  return isTime(t) ? t : '';
+}
+const jamaatText = (t) => fmtTime(new Date(2000, 0, 1, +t.slice(0, 2), +t.slice(3)));
+
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -301,6 +315,14 @@ function mount(body, w, api) {
       if (!day[k]) cell.title = `${name} could not be worked out${plus ? ' for tomorrow' : ' today'}. Ask your local mosque.`;
       else if (day.estimated[k]) cell.title = `${name} is an estimate for this latitude.`;
     };
+    const shownDay = dayAt(now, d.place.tz, plus);
+    const jam = (k) => jamaatFor(d, k, shownDay);
+    const hasJam = PRAYERS.some(([k]) => jam(k));
+    const jamCell = (k, tag) => {
+      const n = el(tag, 'pt-jam', jam(k) ? jamaatText(jam(k)).replace(size === '2x4' ? / [ap]m$/ : '', '') : '');
+      if (jam(k)) n.title = `${k === 'dhuhr' && shownDay.getDay() === 5 ? 'Jumu’ah' : 'Jamaat'} time you typed`;
+      return n;
+    };
     const value = (k) => (day[k] ? clockInto(el('b'), time(day[k]), !!day.estimated[k]) : el('b', 'pt-none', '–'));
     const marks = (ring) => PRAYERS.map(([k]) => (ring && isNext(k) ? 'on' : ''));
 
@@ -310,6 +332,7 @@ function mount(body, w, api) {
       ticks.setAttribute('role', 'img');
       for (const [k, name] of PRAYERS) ticks.append(el('span', isNext(k) ? 'on' : '', name[0]));
       if (next?.estimated) card.append(el('span', 'pt-est', '≈ estimated here'));
+      if (next && jam(next.key)) card.append(el('span', 'pt-jam-next', `Jamaat ${jamaatText(jam(next.key))}`));
       card.append(line(marks(false), at), ticks, calc);
     } else if (size === '4x2') {
       const cols = el('div', 'pt-cols');
@@ -318,20 +341,28 @@ function mount(body, w, api) {
         const cell = el('div', isNext(k) ? 'on' : past(k) ? 'past' : '');
         cell.setAttribute('role', 'listitem');
         cell.append(el('span', '', name), value(k));
+        if (hasJam) cell.append(jamCell(k, 'em'));
         describe(cell, k, name);
         cols.append(cell);
       }
       card.append(line(marks(true), at), cols);
       if (PRAYERS.some(([k]) => day.estimated[k])) card.append(el('span', 'pt-est', '≈ estimated here'));
+      if (hasJam) calc.textContent += ' · Lower line: jamaat';
       card.append(calc);
     } else if (tall) {
       const rows = el('div', 'pt-rows');
       rows.setAttribute('role', 'list');
+      if (hasJam) {
+        const head = el('div', 'pt-line pt-jam-head');
+        head.append(el('span', '', ''), el('b', '', 'Calculated'), el('em', 'pt-jam', 'Jamaat'));
+        rows.append(head);
+      }
       for (const [k, name] of ROWS) {
         const row = el('div', 'pt-row' + (k === 'sunrise' ? ' pt-sun' : '') + (isNext(k) ? ' on' : past(k) ? ' past' : ''));
         row.setAttribute('role', 'listitem');
         const text = el('div', 'pt-line');
         text.append(el('span', '', name), value(k));
+        if (hasJam) text.append(jamCell(k, 'em'));
         row.append(text);
         if (isNext(k)) {
           const bar = el('div', 'pt-track');
@@ -363,7 +394,7 @@ const connect = {
   title: 'Place and method',
   render(box, w, { done, close }) {
     const d = w.data;
-    const draft = { place: d.place || null, ...choices(d), adj: { ...d.adj }, ramadan: d.ramadan || null };
+    const draft = { place: d.place || null, ...choices(d), adj: { ...d.adj }, ramadan: d.ramadan || null, jamaat: { ...d.jamaat } };
     const button = (cls, text, onClick) => {
       const b = el('button', cls, text);
       b.type = 'button';
@@ -377,7 +408,7 @@ const connect = {
     const chosen = el('div', 'pt-chosen');
     const missing = el('p', 'wcn-hint pt-missing', '');
     missing.setAttribute('role', 'status');
-    const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); if (!w.data.ramadan) delete w.data.ramadan; done(); });
+    const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); if (!w.data.ramadan) delete w.data.ramadan; if (!Object.values(w.data.jamaat).some(Boolean)) delete w.data.jamaat; done(); });
     const latNote = el('p', 'wcn-hint pt-lat');
     const gone = el('p', 'wcn-hint pt-gone', hiddenNote(d) && `${hiddenNote(d)} Choose a method again.`);
     // Umm al-Qura only: a change for today, for when the announced date is not the calendar's.
@@ -503,6 +534,18 @@ const connect = {
       steps.append(row);
     }
 
+    const jamaat = el('div', 'pt-jamform');
+    for (const [k, name] of JAMAAT) {
+      const row = el('label', 'pt-jamrow');
+      const field = el('input', 'pt-input');
+      field.type = 'time';
+      field.value = isTime(draft.jamaat[k]) ? draft.jamaat[k] : '';
+      field.setAttribute('aria-label', `${name} jamaat time`);
+      field.addEventListener('input', () => { if (isTime(field.value)) draft.jamaat[k] = field.value; else delete draft.jamaat[k]; });
+      row.append(el('span', '', name), field);
+      jamaat.append(row);
+    }
+
     const actions = el('div', 'wcn-actions');
     actions.append(el('span'), button('btn ghost', 'Cancel', close), save);
     const form = el('div', 'pt-form');
@@ -511,6 +554,8 @@ const connect = {
       label('Calculation method'), methodRow, methods, methodNote, ramadanBox,
       label('Asr'), seg, asrNote, latNote,
       label('Match your mosque, in minutes'), steps,
+      label('Your mosque’s jamaat times (optional)'), jamaat,
+      el('p', 'wcn-hint', 'Shown as you type them, beside the calculated times. They stay the same until you change them. On Fridays the Jumu’ah time is shown at Dhuhr.'),
       el('p', 'wcn-hint', 'Calculated times. Far from the equator some are estimates. Follow your local mosque.'));
     form.append(scroll, missing, el('p', 'pt-from pt-by', BY), actions);
     box.replaceChildren(form);
