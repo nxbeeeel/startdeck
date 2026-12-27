@@ -87,6 +87,25 @@ try {
   check('past midnight an open tab moves on by itself', s5.w === 'concrete' && s5.saved.concrete.top === 17 && s5.saved.builtin.top === 9, JSON.stringify(s5));
   await t.ev("chrome.storage.local.get('state').then(({state})=>{for(const p of state.profiles)delete p.daily;return chrome.storage.local.set({state});})");
 
+  /* ---------- countdown ---------- */
+  const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const cd = (title, days, over = {}) => ({ title, date: iso(days), time: '', from: Date.now() - 20 * 86400000, ...over });
+  await reload([W('c0', 'countdown', { title: '', date: '', time: '' }, '2x2')]);
+  check('countdown: asks for a date first', /Count the days to anything[\s\S]*Set a date/.test(await t.ev(textOf('c0'))), await t.ev(textOf('c0')));
+  await t.ev(clickIn('.widget[data-id="c0"] button', 'Set a date'), true); await sleep(600);
+  check('countdown: Save waits for a date', await t.ev("document.querySelector('.pt-form .primary').disabled"));
+  await t.ev(`{const [n,d]=document.querySelectorAll('.pt-form input');n.value='Holiday in Kochi';d.value='${iso(12)}';d.dispatchEvent(new Event('input'));document.querySelector('.pt-form .primary').click()}`); await sleep(600);
+  check('countdown: saved and counting', /Holiday in Kochi[\s\S]*12[\s\S]*days to go/.test(await t.ev(textOf('c0'))), await t.ev(textOf('c0')));
+  await reload([W('c1', 'countdown', cd('Exam', 1), '2x2'), W('c2', 'countdown', cd('A very long name for a countdown that goes on and on and on for ever', 1234), '4x2', 0.2), W('c3', 'countdown', cd('Moved house', -400), '4x4', 0.55), W('c4', 'countdown', cd('Birthday', 0), '2x4', 0, 0.3), W('c5', 'countdown', cd('Flight', 0, { time: '23:59' }), '4x2', 0.2, 0.4)]);
+  check('countdown: tomorrow is 1 day', /1\s+day to go/.test(await t.ev(textOf('c1'))), await t.ev(textOf('c1')));
+  check('countdown: a past date counts since', /400\s+days ago[\s\S]*57 weeks and 1 day/.test(await t.ev(textOf('c3'))), await t.ev(textOf('c3')));
+  check('countdown: the day itself', /Today/.test(await t.ev(textOf('c4'))));
+  check('countdown: hours left when a time is set', /to go/.test(await t.ev(textOf('c5'))) && !/days/.test(await t.ev(textOf('c5'))), await t.ev(textOf('c5')));
+  const cdSpill = "JSON.stringify([...document.querySelectorAll('.cd')].filter((e)=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map((e)=>[e.className,e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]))";
+  check('countdown: nothing spills out', (await t.ev(cdSpill)) === '[]', await t.ev(cdSpill));
+  check('countdown: kept in backups', await t.ev("import(chrome.runtime.getURL('js/backup.js')).then((m)=>m.backupText()).then((s)=>s.includes('Moved house'))"));
+  await sleep(500); await t.shot('countdown');
+
   check('no script errors', b.errors.length === 0, b.errors.slice(0, 3).join(' // '));
 } catch (e) { check('test run', false, e.stack); }
 clearTimeout(guard); await b?.quit(); process.exit(bad ? 1 : 0);

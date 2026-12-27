@@ -2960,16 +2960,16 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 /* ---------- prayer times ---------- */
 /* Same family as the world clock: flat card, bold Inter, a thin line and the red "now" dot.
    Drawn at 183px per 2x2; --u is one of those pixels at the widget's real size. */
-.widget.type-prayer {
+.widget:is(.type-prayer, .type-countdown) {
   --pt-text: #fff; --pt-muted: rgba(255,255,255,.56); --pt-line: rgba(255,255,255,.14);
   --pt-dot: rgba(255,255,255,.4); --pt-ring: #14191b; --pt-em: #ff6b84; --pt-now: #ff3b5c;
 }
-.widget.type-prayer.theme-own {
+.widget:is(.type-prayer, .type-countdown).theme-own {
   --pt-text: #1d1d1f; --pt-muted: rgba(0,0,0,.5); --pt-line: rgba(0,0,0,.09);
   --pt-dot: rgba(0,0,0,.2); --pt-ring: #fff; --pt-em: #e11d45;
   background: #fff; border-color: rgba(0,0,0,.05); box-shadow: 0 14px 36px rgba(0,0,0,.22);
 }
-.widget.type-prayer .w-body { container-type: size; padding: 0; overflow: hidden; }
+.widget:is(.type-prayer, .type-countdown) .w-body { container-type: size; padding: 0; overflow: hidden; }
 .pt { --u: min(100cqw / 181, 100cqh / 181); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; color: var(--pt-text); font-variant-numeric: tabular-nums; padding: calc(var(--u) * 18) calc(var(--u) * 17) calc(var(--u) * 15); }
 .size-4x2 .pt { --u: min(100cqw / 382, 100cqh / 181); padding-inline: calc(var(--u) * 19); padding-top: calc(var(--u) * 17); }
 .size-2x4 .pt { --u: min(100cqw / 181, 100cqh / 382); padding-inline: calc(var(--u) * 16); }
@@ -3069,3 +3069,45 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .pt-results:empty { display: none; }
 .menu .wcn-body .pt-result, .pt-result { text-align: left; border: 0; border-radius: 8px; background: rgba(255,255,255,.07); color: #fff; padding: 7px 10px; font: 500 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
 .wcn-actions .btn:disabled { opacity: .45; cursor: default; }
+
+/* ---------- countdown ---------- */
+/* The prayer card's parts, with the figure as the one big thing. */
+.cd .pt-title { line-height: 1.25; }
+.cd-figure { display: flex; flex-direction: column; min-width: 0; }
+.cd-figure .pt-big { font-variant-numeric: tabular-nums; }
+.cd-unit { font-size: max(9px, calc(var(--u) * 12)); font-weight: 600; color: var(--pt-em); white-space: nowrap; margin-top: calc(var(--u) * 3); }
+.cd .pt-track { margin-right: 5px; }
+
+.cd-2x2 .cd-figure { margin: auto 0; }
+.cd-2x2 .pt-big { font-size: calc(var(--u) * 58); }
+.cd-2x2 .cd-long .pt-big { font-size: calc(var(--u) * 48); }
+.cd-2x2 .cd-longer .pt-big { font-size: calc(var(--u) * 34); }
+
+.cd-4x2 .pt-top { flex: 1; min-height: 0; align-items: flex-start; }
+.cd-4x2 .pt-head { padding-top: calc(var(--u) * 2); }
+.cd-4x2 .pt-title { font-size: calc(var(--u) * 20); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.cd-4x2 .pt-meta { margin-top: calc(var(--u) * 6); font-size: max(9px, calc(var(--u) * 12)); }
+.cd-4x2 .cd-figure { flex: none; align-items: flex-end; }
+.cd-4x2 .pt-big { font-size: calc(var(--u) * 76); line-height: .9; }
+.cd-4x2 .cd-longer .pt-big { font-size: calc(var(--u) * 48); }
+
+.cd-2x4 .pt-title, .cd-4x4 .pt-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+.cd-2x4 .pt-meta { white-space: normal; }
+.cd-4x4 .pt-title { font-size: calc(var(--u) * 26); }
+.cd-4x4 .pt-meta { margin-top: calc(var(--u) * 7); font-size: max(9px, calc(var(--u) * 14)); }
+.cd-2x4 .cd-figure, .cd-4x4 .cd-figure { margin: auto 0 0; }
+.cd-2x4 .pt-big { font-size: calc(var(--u) * 66); }
+.cd-2x4 .cd-long .pt-big { font-size: calc(var(--u) * 52); }
+.cd-2x4 .cd-longer .pt-big { font-size: calc(var(--u) * 36); }
+.cd-4x4 .pt-big { font-size: calc(var(--u) * 150); line-height: .9; letter-spacing: -.05em; }
+.cd-4x4 .cd-long .pt-big { font-size: calc(var(--u) * 122); }
+.cd-4x4 .cd-longer .pt-big { font-size: calc(var(--u) * 92); }
+.cd-4x4 .cd-unit { font-size: calc(var(--u) * 18); margin-top: calc(var(--u) * 8); }
+.cd-weeks { margin: calc(var(--u) * 6) 0 0; font-size: max(9px, calc(var(--u) * 12)); font-weight: 600; color: var(--pt-muted); }
+.cd-4x4 .cd-weeks { font-size: calc(var(--u) * 14); }
+.cd-2x4 .pt-track, .cd-4x4 .pt-track { margin-top: auto; }
+.cd-2x4 .pt-track, .cd-4x4 .pt-track { margin-bottom: 0; }
+.cd-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: calc(var(--u) * 10); font-size: max(9px, calc(var(--u) * 10)); font-weight: 600; color: var(--pt-muted); white-space: nowrap; }
+.cd-ends:empty { display: none; }
+.cd.pt-empty .pt-track { margin: auto 0; }
+.pt-input[type="date"], .pt-input[type="time"] { color-scheme: dark; }
