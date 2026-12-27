@@ -16,7 +16,7 @@ const EDI = { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London'
 const KOC = { name: 'Kochi', lat: 9.9312, lon: 76.2673, tz: 'Asia/Kolkata' };
 const pray = (place, over = {}) => ({ place, method: 'MuslimWorldLeague', madhab: 'shafi', adj: {}, ...over });
 
-const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 280000);
+const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 520000);
 let b;
 try {
   b = await chrome(root);
@@ -196,6 +196,46 @@ try {
   await sleep(3000);
   await t.close(); t = await b.open();
   check('start over: quote turns are cleared', (await turns()) === 0);
+
+  /* ---------- the screen on Dark desk ---------- */
+  const desk = async (wall, style, words = '') => {
+    await t.ev(`chrome.storage.local.get('state').then(({state})=>{for(const p of state.profiles){p.wallpaper='${wall}';p.widgets=[];delete p.daily;}state.settings.deskScreen=${JSON.stringify(style)};state.settings.deskWords=${JSON.stringify(words)};return chrome.storage.local.set({state});})`);
+    await t.close(); t = await b.open(); await sleep(1200);
+  };
+  const screen = () => t.ev("(()=>{const c=document.querySelector('#deskScreen');return {on:c.classList.contains('ready'),word:c.dataset.word||'',running:c.dataset.running||''}})()");
+  await t.ev("chrome.storage.local.get('state').then(({state})=>{delete state.settings.deskScreen;for(const p of state.profiles)p.wallpaper='desk';return chrome.storage.local.set({state});})");
+  await t.close(); t = await b.open(); await sleep(1200);
+  check('desk screen: Slab is the style you start with', await t.ev("import(chrome.runtime.getURL('js/store.js')).then(()=>document.querySelector('#deskSpill').classList.contains('ready'))"));
+  await desk('desk', 'dots');
+  const atStart = await screen();
+  check('desk screen: on over Dark desk, with the usual words', atStart.on && atStart.running === 'true' && ['PLAN', 'FOCUS', 'BUILD', 'REVIEW', 'SHIP IT'].includes(atStart.word), JSON.stringify(atStart));
+  const lined = () => t.ev("(()=>{const r=document.querySelector('#deskScreen').getBoundingClientRect(),k=Math.max(innerWidth/2560,innerHeight/1440);return Math.abs(r.left-((innerWidth-2560*k)/2+990*k))<1.5&&Math.abs(r.top-((innerHeight-1440*k)*.42+600*k))<1.5&&Math.abs(r.width-610*k)<1.5})()");
+  for (const [w, h] of [[1440, 900], [900, 1100], [2200, 900]]) { await t.size(w, h); await sleep(600); check(`desk screen: lined up with the monitor at ${w}x${h}`, await lined()); }
+  await t.ev("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))");
+  const before = await t.ev("document.querySelector('#deskScreen').toDataURL()"); await sleep(600);
+  check('desk screen: stands still while the tab is hidden', before === await t.ev("document.querySelector('#deskScreen').toDataURL()"));
+  await desk('desk', 'dots');
+  await t.stillPlease(); await sleep(500);
+  const still = await t.ev("document.querySelector('#deskScreen').toDataURL()"); await sleep(600);
+  check('desk screen: a still picture under reduced motion', (await screen()).on && still === await t.ev("document.querySelector('#deskScreen').toDataURL()"));
+  await desk('quiet', 'dots');
+  check('desk screen: not on other wallpapers', !(await screen()).on);
+  await desk('desk', 'off');
+  check('desk screen: Off turns it off', !(await screen()).on);
+  for (const style of ['slab', 'dots', 'relief', 'instrument', 'monument', 'glass', 'card', 'terminal', 'flip', 'neon']) {
+    await desk('desk', style, 'my own words that are far too long, two');
+    await sleep(2200);
+    const drawn = await screen();
+    check(`desk screen: ${style} shows own words, cut to fit`, drawn.on && ["MY OWN WORDS", "TWO"].includes(drawn.word), JSON.stringify(drawn));
+    await t.shot('desk-' + style);
+  }
+  check('desk screen: words are trimmed, capped and never empty', await t.ev("import(chrome.runtime.getURL('js/desk-screen.js')).then((m)=>m.screenWords(' a ,, <b>x</b> ,abcdefghijklmnop').join('|')==='A|<B>X</B>|ABCDEFGHIJKL'&&m.screenWords(' , ').length===5)"));
+  check('desk screen: style and words are in backups', await t.ev("import(chrome.runtime.getURL('js/backup.js')).then((m)=>m.backupText()).then((s)=>{const x=JSON.parse(s).state.settings;return x.deskScreen==='neon'&&x.deskWords.includes('two')})"));
+  await t.ev("document.querySelector('#settingsBtn').click()"); await sleep(600);
+  await t.ev("document.querySelector('.s-section[data-id=wallpaper]:not(.open) .s-head')?.click()"); await sleep(700);
+  await t.ev("(()=>{const i=document.querySelector('.desk-words');i.value=' study , rest ';i.dispatchEvent(new Event('change'));const s=document.querySelector('.desk-style');s.value='card';s.dispatchEvent(new Event('change'));})()"); await sleep(900);
+  check('desk screen: chosen in Settings, Wallpaper', await t.ev("chrome.storage.local.get('state').then(({state})=>state.settings.deskScreen==='card'&&state.settings.deskWords==='STUDY, REST')"));
+  await t.ev("document.querySelector('.desk-style').scrollIntoView({block:'center'})"); await sleep(500); await t.shot('desk-settings');
 
   check('no script errors', b.errors.length === 0, b.errors.slice(0, 3).join(' // '));
 } catch (e) { check('test run', false, e.stack); }

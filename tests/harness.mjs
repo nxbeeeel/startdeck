@@ -42,6 +42,7 @@ async function chrome(extDir) {
       until: async (e, ms = 8000) => { const end = Date.now() + ms; let v; while (!(v = await ev(e)) && Date.now() < end) await sleep(150); return v; },
       shot: async (n) => { if (shots) writeFileSync(path.join(shots, n + '.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64')); },
       size: (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId),
+      stillPlease: () => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId),
       close: () => send('Target.closeTarget', { targetId }),
     };
   };

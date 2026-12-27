@@ -43,6 +43,23 @@ button { font: inherit; color: inherit; }
 .wall.ready { opacity: 1; }
 .wall-fg { z-index: 2; }
 .wall-fg.none { display: none; }
+/* The screen on Dark desk's monitor: over the cut-out, blurred and faded along with the picture. */
+.desk-screen {
+  position: fixed; z-index: 2; pointer-events: none; opacity: 0;
+  filter: blur(calc(var(--wall-blur, 0) * 1px)); transform: scale(calc(1 + var(--wall-blur, 0) * .006));
+  transition: opacity 1.05s var(--ease), filter .3s ease, transform .3s ease;
+}
+.desk-screen.ready { opacity: 1; }
+.desk-spill {
+  position: fixed; z-index: 2; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  transform: scale(calc(1 + var(--wall-blur, 0) * .006)); transition: opacity 1.05s var(--ease);
+  background:
+    radial-gradient(50% 50% at 50% 50%, rgba(232,238,245,1), rgba(232,238,245,.4) 45%, rgba(232,238,245,0) 100%) 0 0 / 100% 100% no-repeat,
+    radial-gradient(50% 50% at 50% 50%, rgba(232,238,245,1), rgba(232,238,245,.4) 45%, rgba(232,238,245,0) 100%) 50% 100% / 77% 23% no-repeat;
+}
+.desk-spill.ready { opacity: var(--spill, 0); }
+.desk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.desk-own { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 10px; }
 .sky-shade {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(to bottom, rgba(0,0,0,.18), transparent 22%);
@@ -3131,3 +3148,6 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .qt.pt-empty .pt-track { margin: auto 0; }
 .qt-input { resize: vertical; min-height: 96px; line-height: 1.5; }
 .menu .qt-seg button:first-child { flex: 1; }
+
+/* Settings, Wallpaper: the desk screen. Two rows, one under the other (after the .s-select rule). */
+dialog.settings .s-custom:has(.desk-style) { display: block !important; }

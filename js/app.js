@@ -1,4 +1,5 @@
 import { note } from './quiet-errors.js'; // first: keeps handled failures off chrome://extensions
+import { deskScreen, screenWords, SCREEN_STYLES, DEFAULT_WORDS } from './desk-screen.js';
 import * as store from './store.js';
 import {
   normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
@@ -59,6 +60,8 @@ const DEFAULT_SETTINGS = {
   clockColor: 'default', // 'default' (white, or dark on a light wallpaper) | 'white' | 'dark' | 'w0'–'w4' | 'custom'
   clockCustom: '#ffb36b',  // the colour picker's choice
   wallBlur: 0,             // 0–20: how much the wallpaper is blurred
+  deskScreen: 'slab',      // the screen on Dark desk's monitor: 'off' or a style
+  deskWords: '',           // its words, comma separated ('' = the usual five)
   clockFade: 0,            // 0–100: how much the clock fades out toward its bottom
 };
 
@@ -116,7 +119,7 @@ function loadClock(st = state) {
 let rolledDaily = false; // normalize() moved a picture on: save it
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'deskScreen', 'deskWords'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -239,6 +242,7 @@ function applyTypeStyle() {
   root.setProperty('--clock-scale', st.clockScale / 100);
   root.setProperty('--clock-weight', st.clockWeight);
   root.setProperty('--wall-blur', st.wallBlur || 0);
+  monitor.set(st.deskScreen, st.deskWords);
   setClock24(st.clock24); // widgets, weather and Notes follow the clock's 12/24-hour choice
   root.setProperty('--bar-scale', st.barScale / 100);
   document.body.classList.toggle('clock-mini', !!st.clockMini);
@@ -1501,6 +1505,30 @@ const SETTINGS = [
         },
         refresh: () => renderEngineRow(),
       },
+      {
+        type: 'custom', when: () => profile().wallpaper === 'desk',
+        render: (el) => {
+          el.innerHTML = `<label class="desk-row"><span class="s-label">Screen on the desk</span><select class="s-select desk-style"></select></label>
+            <label class="desk-row desk-own"><span class="s-label">Your words, separated by commas</span><input type="text" class="s-input desk-words" spellcheck="false" maxlength="200"></label>`;
+          const style = el.querySelector('select'), words = el.querySelector('input');
+          style.append(...SCREEN_STYLES.map(([value, name]) => new Option(name, value)));
+          words.placeholder = DEFAULT_WORDS;
+          const set = () => {
+            state.settings.deskScreen = style.value;
+            state.settings.deskWords = words.value.trim() ? screenWords(words.value).join(', ') : '';
+            words.value = state.settings.deskWords;
+            applyTypeStyle(); save();
+          };
+          style.addEventListener('change', set);
+          words.addEventListener('change', set);
+          words.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); words.blur(); } });
+        },
+        refresh: (el) => {
+          el.querySelector('select').value = state.settings.deskScreen || 'slab';
+          const words = el.querySelector('input');
+          if (document.activeElement !== words) words.value = state.settings.deskWords || '';
+        },
+      },
       { type: 'slider', key: 'wallBlur', label: 'Wallpaper blur', advanced: true, min: 0, max: 20, step: 1, format: (v) => (+v ? String(v) : 'Off'), onChange: () => applyTypeStyle() },
     ],
   },
@@ -2040,6 +2068,7 @@ function applyClockTop(v = currentClockTop()) {
 }
 addEventListener('resize', () => { if (state) applyClockTop(); });
 const wallBg = $('#wallBg'), wallFg = $('#wallFg');
+const monitor = deskScreen($('#deskScreen'), $('#deskSpill'));
 let shownWall = null;
 let wallUrls = [];
 
@@ -2249,6 +2278,7 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
       onShow?.();
     }
     wallBg.classList.add('ready'); wallFg.classList.add('ready');
+    monitor.wall(id);
     ghosts.forEach((g) => g.classList.remove('ready'));
   });
   await wait(first ? 0 : 1100);

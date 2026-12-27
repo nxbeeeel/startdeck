@@ -66,6 +66,8 @@ Prayer times are worked out on your computer, with the calculation method and As
 | **Modes** | Chill and Work each keep their own apps, widgets, wallpaper and clock. Turn on **Separate setups** to give each its own app bar and night mode settings too. |
 | **Clock** | Change its position and size, and use 12 or 24-hour time. Turn on **Advanced** for weight, colour, fade or a small clock in the top bar. |
 | **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. Turn on **Change every day** to rotate through the ones you tick; it is off until you turn it on. |
+| **Desk screen** | On Dark desk, the monitor shows your own words. Slab fills the screen with one word at a time and shades in how far today is. Or choose Dots, Relief, Instrument, Monument, Glass, Clean card, Code terminal, Flip board, Neon or Off in Settings, Wallpaper. Graphs and the meter are decoration, not real data. |
+| **Widget looks** | Widgets start in Glass. Right-click one and choose Theme for another look. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. You can move each prayer by a few minutes to match your mosque. |
