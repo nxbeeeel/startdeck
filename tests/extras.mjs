@@ -23,6 +23,11 @@ try {
   let t = await b.open();
   const reload = async (list) => { await t.ev(widgets(list)); await t.close(); t = await b.open(); };
 
+  /* ---------- App Store icon search ---------- */
+  // Apple's saved copy of a plain search can miss the CORS header, so every search must be a new address.
+  const asked = JSON.parse(await t.ev(`(async()=>{const real=window.fetch;const urls=[];window.fetch=async(u)=>{urls.push(String(u));return new Response('{"results":[]}')};const m=await import(chrome.runtime.getURL('js/icons.js'));try{await m.appStoreIconUrl('https://calendar.google.com/','Calendar');await new Promise((r)=>setTimeout(r,5));await m.appStoreIconUrl('https://calendar.google.com/','Calendar');}finally{window.fetch=real;}return JSON.stringify(urls)})()`));
+  check('app store search: each search asks a new address', asked.length >= 2 && asked.every((u) => /[?&]t=\d+/.test(u)) && new Set(asked).size === asked.length, asked.join(' '));
+
   /* ---------- prayer times ---------- */
   const saved = (id) => t.ev(`chrome.storage.local.get('state').then(({state})=>state.profiles.find((p)=>p.id===state.activeProfile).widgets.find((w)=>w.id===${JSON.stringify(id)}).data)`);
   const noTimes = (id) => t.ev(`(()=>{const e=document.querySelector('.widget[data-id="${id}"]');return !!e.querySelector('.pt-empty') && !e.querySelector('.pt-big, .pt-cols, .pt-rows, .pt-ticks') && !/\\d:\\d\\d/.test(e.innerText);})()`);

@@ -217,7 +217,9 @@ export async function appStoreIconUrl(pageUrl, name) {
   for (const cc of countries) {
     let data;
     try {
-      const r = await fetchT(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=software&limit=15&country=${cc}`, {}, 6000);
+      // Apple's saved copy of a plain search often comes without the header a browser needs to
+      // read it (a CORS error). The changing t= asks for a fresh answer, which has it.
+      const r = await fetchT(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=software&limit=15&country=${cc}&t=${Date.now()}`, {}, 6000);
       if (!r.ok) { failed = true; continue; }
       data = await r.json();
     } catch { failed = true; continue; }
