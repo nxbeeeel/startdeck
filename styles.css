@@ -2098,13 +2098,14 @@ body.clock-mini.tb-clock-right .time { justify-content: flex-end; padding-right:
 /* ============================ World clock ============================ */
 /* One city: big time with a day line and a red "now" marker. Two or more: a stack of rows. */
 .widget.type-worldclock .w-body { container-type: size; padding: 0; }
-.type-worldclock { --wc-text: #fff; --wc-muted: rgba(255,255,255,.5); --wc-faint: rgba(255,255,255,.35); --wc-line: rgba(255,255,255,.14); --wc-now: #ff3b5c; }
+.type-worldclock { --wc-text: #fff; --wc-muted: rgba(255,255,255,.66); --wc-faint: rgba(255,255,255,.45); --wc-line: rgba(255,255,255,.14); --wc-now: #ff3b5c; }
 .widget.type-worldclock.theme-own {
   background: #fff; border-color: rgba(0,0,0,.05); box-shadow: 0 14px 36px rgba(0,0,0,.22);
   --wc-text: #1d1d1f; --wc-muted: rgba(0,0,0,.25); --wc-faint: rgba(0,0,0,.28); --wc-line: rgba(0,0,0,.07);
 }
 .type-worldclock.theme-own .w-move, .type-worldclock.theme-own .w-close { color: rgba(0,0,0,.35); }
 .type-worldclock.theme-own .w-move:hover, .type-worldclock.theme-own .w-close:hover { color: #1d1d1f; }
+.type-worldclock .wc-empty { padding: 16px; line-height: 1.6; }
 .type-worldclock.theme-own .wc-empty { color: rgba(0,0,0,.5); }
 .type-worldclock.theme-own .wc-empty button { color: #1d1d1f; }
 .wcx-list { list-style: none; margin: 0; padding: 0; height: 100%; color: var(--wc-text); }
@@ -2561,6 +2562,8 @@ body.no-date .wx-sep { display: none; }
 /* Weather 4×2: the same room on every side, a little less packed */
 .widget.type-forecast.size-4x2 .wx2 { --u: min(.92cqw, 1.6cqh); padding: calc(var(--u) * 5.4); gap: calc(var(--u) * 2.2); }
 .widget.type-forecast.size-4x2 .wx2-hours { padding-top: calc(var(--u) * 2.2); }
+/* The empty card has no --u, so the sized icon rules above must not reach it. */
+.widget.type-forecast .wx2-empty .wx2-icon { width: 40px; height: 40px; flex: none; }
 
 /* ---------- light wallpapers: dark text where the picture is pale ---------- */
 /* (the clock and date turn dark through body.clock-dark: see applyClockColor in app.js) */
@@ -2962,7 +2965,7 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 /* Same family as the world clock: flat card, bold Inter, a thin line and the red "now" dot.
    Drawn at 183px per 2x2; --u is one of those pixels at the widget's real size. */
 .widget:is(.type-prayer, .type-countdown, .type-quotes) {
-  --pt-text: #fff; --pt-muted: rgba(255,255,255,.56); --pt-line: rgba(255,255,255,.14);
+  --pt-text: #fff; --pt-muted: rgba(255,255,255,.7); --pt-line: rgba(255,255,255,.14);
   --pt-dot: rgba(255,255,255,.4); --pt-ring: #14191b; --pt-em: #ff6b84; --pt-now: #ff3b5c;
 }
 .widget:is(.type-prayer, .type-countdown, .type-quotes).theme-own {

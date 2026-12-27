@@ -61,13 +61,14 @@ function applySize(w) {
 
 // Themes: a widget's own look, always called "Default" (optional `theme: {}` on its type, styled with
 // .widget.type-<id>.theme-own) and then Glass, Dark and Clear (`noClear: true` drops Clear).
+// Every widget starts in Glass. `bg` is only saved when someone picks a look, so a picked one stays.
 function themesOf(type) {
   return [...(type.theme ? [['own', 'Default']] : []), ['glass', 'Glass'], ['dark', 'Dark'], ...(type.noClear ? [] : [['clear', 'Clear']])];
 }
 function lookOf(w) {
   const type = WIDGET_TYPES[w.type];
   const ok = themesOf(type).map(([id]) => id);
-  return ok.includes(w.bg) ? w.bg : ok[0];
+  return ok.includes(w.bg) ? w.bg : 'glass';
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);

@@ -65,10 +65,12 @@ try {
   await old2.ev("chrome.storage.local.get('state').then(({state})=>{delete state.duskBack;const p=state.profiles[0];p.wallClocks={builtin:{top:9,clockFade:0,clockScale:120}};state.settings.builtinClockTop=9;return chrome.storage.local.set({state});})"); await old2.close();
   const dusk = await open(url);
   await dusk.ev("new Promise((r)=>setTimeout(r,800))");
-  await dusk.close();
+  await dusk.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].widgets=[{id:'g1',type:'worldclock',size:'2x2',data:{cities:[]}},{id:'g2',type:'countdown',size:'2x2',data:{}},{id:'g3',type:'quotes',size:'2x2',bg:'own',data:{quotes:['a']}},{id:'g4',type:'todo',size:'2x2',bg:'dark',data:{items:[]}},{id:'g5',type:'prayer',size:'2x2',data:{}}];state.settings.widgetsShown=true;return chrome.storage.local.set({state});})"); await dusk.close();
   const looks = await open(url);
   const clockNow = await looks.ev("chrome.storage.local.get('state').then(({state})=>{const c=state.profiles[0].wallClocks?.builtin||{};return JSON.stringify([state.duskBack,c.top??null,c.clockFade??30,c.clockScale??null,state.settings.builtinClockTop??null])})");
   check('a clock saved for Mountains keeps its size but not its position or fade', clockNow === '[true,null,30,120,null]', clockNow);
+  const worn = await looks.ev("[...document.querySelectorAll('.widget')].map((e)=>e.dataset.id+':'+([...e.classList].find((c)=>c==='theme-own'||c.startsWith('bg-'))||'glass')).sort().join(' ')");
+  check('widgets start in glass, a picked look stays', worn === 'g1:glass g2:glass g3:theme-own g4:bg-dark g5:glass', worn);
   await looks.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].widgets=[];delete state.profiles[0].wallClocks;return chrome.storage.local.set({state});})"); await looks.close();
   check('each mode has its own wallpaper', st === 'chill:builtin work:desk', st);
   const missing = await t.ev("Promise.all(['desk','quiet','concrete','city','dusk'].flatMap((n)=>['','-thumb'].map((x)=>'assets/wallpaper-'+n+x+'.jpg')).map((u)=>fetch(u).then((r)=>r.ok?null:u,()=>u))).then((l)=>l.filter(Boolean).join(' '))");
