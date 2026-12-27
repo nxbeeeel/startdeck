@@ -2,7 +2,7 @@
 import './node-shim.mjs';
 import assert from 'node:assert/strict';
 import { calculatePrayerTimes } from '../vendor/prayer-times-kit/prayer-times-kit.js';
-import { METHODS, MADHABS, timesFor, nextPrayer, until, dayAt, view, choices, isReady, prayerWidgets } from '../js/prayer-widget.js';
+import { METHODS, MADHABS, timesFor, nextPrayer, until, dayAt, view, choices, isReady, prayerWidgets, highLatitudeNote } from '../js/prayer-widget.js';
 
 const places = {
   Edinburgh: { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London' },
@@ -62,6 +62,17 @@ check('1.3.0 saved choices are kept, every method and school', () => {
     assert.deepEqual(choices(d), { method, madhab });
     assert.ok(isReady(d));
   }
+});
+check('Asr choices are Standard and Hanafi, with the saved values unchanged', () => assert.deepEqual(MADHABS, [['shafi', 'Standard'], ['hanafi', 'Hanafi']]));
+check('the high latitude note names the rule the library marks its estimates with', () => {
+  const june = new Date(Date.UTC(2026, 5, 21, 10));
+  for (const [place, mark, words] of [[places.Edinburgh, 'seventh-of-the-night', /one seventh of the night/], [{ ...places.Edinburgh, lat: 47.5 }, 'middle-of-the-night', /middle of the night/]]) {
+    const t = timesFor({ place, method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }, june);
+    if (t.estimated.fajr) assert.equal(t.estimated.fajr, mark);
+    assert.match(highLatitudeNote(place, 'MuslimWorldLeague'), words);
+  }
+  assert.match(highLatitudeNote(places.Edinburgh, 'MoonsightingCommittee'), /season-adjusted twilight, with one seventh/);
+  assert.match(highLatitudeNote(null, 'Karachi'), /set by your city/);
 });
 check('1.3.0 values on a widget never set up do not count', () => assert.deepEqual(choices({ method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }), { method: null, madhab: null }));
 process.exit(n ? 1 : 0);

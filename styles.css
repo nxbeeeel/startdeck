@@ -3011,6 +3011,11 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .pt-big small { font-size: .42em; letter-spacing: 0; color: var(--pt-muted); margin-inline: .12em; }
 .pt-2x2 .pt-big { margin: auto 0 calc(var(--u) * 16); }
 .pt-2x4 .pt-big { font-size: calc(var(--u) * 42); margin: calc(var(--u) * 16) 0 calc(var(--u) * 14); }
+.pt-est { flex: none; font-size: max(9px, calc(var(--u) * 10)); line-height: 1.2; font-weight: 600; white-space: nowrap; }
+.pt-2x2 .pt-big:has(+ .pt-est) { margin-bottom: calc(var(--u) * 3); }
+.pt-2x2 .pt-est { margin-bottom: calc(var(--u) * 7); }
+.pt-4x2 .pt-est { margin-top: calc(var(--u) * 5); }
+.pt-4x2:has(.pt-est) .pt-cols { margin-top: calc(var(--u) * 10); }
 .pt-top { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 12); }
 .pt-top .pt-title { font-size: calc(var(--u) * 18); }
 .pt-4x4 .pt-big { font-size: calc(var(--u) * 34); }

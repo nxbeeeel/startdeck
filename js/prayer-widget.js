@@ -32,7 +32,7 @@ export const METHODS = [
   ['Tehran', 'Tehran', ''],
   ['ShiaIthnaAshari', 'Shia Ithna-Ashari (Qum)', ''],
 ];
-export const MADHABS = [['shafi', 'Shafi’i, Maliki, Hanbali'], ['hanafi', 'Hanafi']];
+export const MADHABS = [['shafi', 'Standard'], ['hanafi', 'Hanafi']];
 export const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
 const ROWS = [PRAYERS[0], ['sunrise', 'Sunrise'], ...PRAYERS.slice(1)];
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11c0-4 4-6 8-8 4 2 8 4 8 8v10"/><path d="M2.5 21h19M9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/></svg>';
@@ -67,6 +67,21 @@ export function dayAt(now, tz, plus = 0) {
   try { parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); } catch { parts = null; }
   const [y, m, d] = parts ? parts.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
   return new Date(y, m - 1, d + plus, 12);
+}
+
+/**
+ * The high latitude rule behind Fajr and Isha, as the bundled library applies it when (as here) it
+ * is not told one: by latitude, except for the Moonsighting Committee's own seasonal rule. Methods
+ * that set Isha a fixed time after Maghrib apply it to Fajr only.
+ */
+export function highLatitudeNote(place, method) {
+  if (!place || !method) return 'High latitude rule: set by your city and method.';
+  const rule = method === 'MoonsightingCommittee'
+    ? `High latitude rule: the Moonsighting Committee’s season-adjusted twilight${place.lat >= 55 ? ', with one seventh of the night this far north' : ''}.`
+    : Math.abs(place.lat) > 48
+      ? 'High latitude rule: one seventh of the night (used above 48°). It limits how far Fajr and an angle-based Isha can be from sunrise and sunset.'
+      : 'High latitude rule: middle of the night. It limits how far Fajr and an angle-based Isha can be from sunrise and sunset.';
+  return Math.abs(place.lat) > 65 ? rule + ' When the sun does not rise or set, times are taken from latitude 45°.' : rule;
 }
 
 export function timesFor(data, now = new Date(), plus = 0) {
@@ -216,6 +231,7 @@ function mount(body, w, api) {
       ticks.setAttribute('aria-label', PRAYERS.map(([k, n]) => `${n} ${day[k] ? time(day[k]) : 'not worked out'}`).join(', '));
       ticks.setAttribute('role', 'img');
       for (const [k, name] of PRAYERS) ticks.append(el('span', isNext(k) ? 'on' : '', name[0]));
+      if (next?.estimated) card.append(el('span', 'pt-est', '≈ estimated here'));
       card.append(line(marks(false), at), ticks);
     } else if (size === '4x2') {
       const cols = el('div', 'pt-cols');
@@ -228,6 +244,7 @@ function mount(body, w, api) {
         cols.append(cell);
       }
       card.append(line(marks(true), at), cols);
+      if (PRAYERS.some(([k]) => day.estimated[k])) card.append(el('span', 'pt-est', '≈ estimated here'));
     } else if (tall) {
       const rows = el('div', 'pt-rows');
       rows.setAttribute('role', 'list');
@@ -285,7 +302,9 @@ const connect = {
     const missing = el('p', 'wcn-hint pt-missing', '');
     missing.setAttribute('role', 'status');
     const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); done(); });
+    const latNote = el('p', 'wcn-hint pt-lat');
     const check = () => {
+      latNote.textContent = highLatitudeNote(draft.place, draft.method);
       const left = [!draft.place && 'a city', !draft.method && 'a calculation method', !draft.madhab && 'an Asr school'].filter(Boolean);
       save.disabled = left.length > 0;
       missing.hidden = !left.length;
@@ -366,6 +385,7 @@ const connect = {
       b.dataset.id = id;
       seg.append(b);
     }
+    const asrNote = el('p', 'wcn-hint', 'Standard is the Shafi’i, Maliki and Hanbali time.');
 
     const steps = el('div', 'pt-adj');
     for (const [k, name] of PRAYERS) {
@@ -388,7 +408,7 @@ const connect = {
     const scroll = el('div', 'pt-scroll');
     scroll.append(search, results, here, status, chosen,
       label('Calculation method'), methodRow, methods, methodNote,
-      label('Asr'), seg,
+      label('Asr'), seg, asrNote, latNote,
       label('Match your mosque, in minutes'), steps,
       el('p', 'wcn-hint', 'Calculated times. Far from the equator some are estimates. Follow your local mosque.'));
     form.append(scroll, missing, el('p', 'pt-from pt-by', BY), actions);

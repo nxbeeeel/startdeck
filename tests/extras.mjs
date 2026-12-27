@@ -197,6 +197,13 @@ try {
   await t.close(); t = await b.open();
   check('start over: quote turns are cleared', (await turns()) === 0);
 
+  /* ---------- prayer: the estimate sign explained, and the rule named ---------- */
+  await reload([W('e1', 'prayer', pray(EDI), '2x2'), W('e2', 'prayer', pray(EDI), '4x2', 0.3)]);
+  await t.close(); t = await b.open(Date.parse('2026-06-21T21:30:00Z')); await sleep(600);
+  const est = await t.ev("JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].map((p)=>[!!p.querySelector('.pt-est'),p.scrollHeight<=p.clientHeight+1&&p.scrollWidth<=p.clientWidth+1,[...p.children].every((c)=>c.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom+1)]))");
+  check('prayer: small and wide say what the estimate sign means, nothing spills', est === '[[true,true,true],[true,true,true]]', est);
+  await t.shot('prayer-estimated');
+
   /* ---------- the screen on Dark desk ---------- */
   const desk = async (wall, style, words = '') => {
     await t.ev(`chrome.storage.local.get('state').then(({state})=>{for(const p of state.profiles){p.wallpaper='${wall}';p.widgets=[];delete p.daily;}state.settings.deskScreen=${JSON.stringify(style)};state.settings.deskWords=${JSON.stringify(words)};return chrome.storage.local.set({state});})`);
