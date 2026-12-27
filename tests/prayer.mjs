@@ -2,7 +2,7 @@
 import './node-shim.mjs';
 import assert from 'node:assert/strict';
 import { calculatePrayerTimes } from '../vendor/prayer-times-kit/prayer-times-kit.js';
-import { METHODS, MADHABS, timesFor, nextPrayer, until, dayAt, view, choices, isReady, prayerWidgets, highLatitudeNote } from '../js/prayer-widget.js';
+import { METHODS, MADHABS, hiddenNote, timesFor, nextPrayer, until, dayAt, view, choices, isReady, prayerWidgets, highLatitudeNote } from '../js/prayer-widget.js';
 
 const places = {
   Edinburgh: { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London' },
@@ -37,6 +37,36 @@ check('after Isha the next prayer is tomorrow’s Fajr', () => {
 });
 check('the day is the place’s day, not this computer’s', () => assert.equal(dayAt(new Date(Date.UTC(2026, 11, 21, 20)), 'Asia/Kolkata').getDate(), 22));
 check('unverified presets are not offered', () => { for (const m of ['France15', 'France18', 'Oman', 'UAE', 'Custom']) assert.ok(!METHODS.some(([id]) => id === m), m); });
+const GONE = ['Dubai', 'Turkey', 'JAKIM', 'Kementerian', 'Algeria', 'Tunisia', 'Morocco', 'Jordan'];
+check('the offered methods are exactly the confirmed ones', () => assert.deepEqual(METHODS.map(([id]) => id), ['MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'UmmAlQuraRamadan', 'NorthAmerica', 'Kuwait', 'Qatar', 'MoonsightingCommittee', 'Singapore', 'Russia', 'Gulf', 'UOIF', 'Tehran', 'ShiaIthnaAshari']));
+check('a saved hidden method gives no times, is not replaced and says why', () => {
+  for (const method of [...GONE, 'France15', 'Custom']) {
+    const d = { place: places.Kochi, method, madhab: 'hanafi', adj: { asr: 2 } };
+    const before = JSON.stringify(d);
+    assert.deepEqual(choices(d), { method: null, madhab: 'hanafi' }, method);
+    assert.equal(isReady(d), false, method);
+    for (const fn of [timesFor, nextPrayer, view]) assert.throws(() => fn(d, noon), method);
+    assert.match(hiddenNote(d), /is no longer offered: its values are not confirmed\./, method);
+    assert.equal(JSON.stringify(d), before, method);
+  }
+  assert.match(hiddenNote({ place: places.Kochi, method: 'Dubai' }), /^Dubai /);
+});
+check('nothing to explain for an offered method, none yet, or a widget never set up', () => {
+  for (const d of [{ place: places.Kochi, method: 'Karachi' }, { place: places.Kochi }, { method: 'Dubai' }]) assert.equal(hiddenNote(d), '');
+});
+// The values behind each offered method, against the named sources: any change in the library shows here.
+check('offered presets still apply the confirmed minute offsets', () => {
+  const off = { MuslimWorldLeague: { dhuhr: 1 }, Egyptian: { dhuhr: 1 }, Karachi: { dhuhr: 1 }, NorthAmerica: { dhuhr: 1 }, Singapore: { dhuhr: 1 }, MoonsightingCommittee: { dhuhr: 5, maghrib: 3 } };
+  const at = { latitude: places.Kochi.lat, longitude: places.Kochi.lon }, day = new Date(2026, 11, 21, 12);
+  const plain = calculatePrayerTimes(at, day, { method: 'Kuwait', rounding: 'none' });
+  for (const [method] of METHODS) {
+    const t = calculatePrayerTimes(at, day, { method, rounding: 'none' });
+    assert.equal(Math.round((t.dhuhr - plain.dhuhr) / 60000), off[method]?.dhuhr || 0, `${method} dhuhr`);
+    assert.equal(Math.round((t.maghrib - t.sunset) / 60000) > 0, ['MoonsightingCommittee', 'Tehran', 'ShiaIthnaAshari'].includes(method), `${method} maghrib`);
+    assert.equal(t.sunrise.getTime(), plain.sunrise.getTime(), `${method} sunrise`);
+    assert.equal(t.asr.getTime(), plain.asr.getTime(), `${method} asr`);
+  }
+});
 check('every offered preset gives times', () => { for (const [m] of METHODS) assert.ok(timesFor({ ...data, method: m }, noon).dhuhr, m); });
 check('countdown wording', () => { assert.equal(until(80 * 60000), 'in 1h 20m'); assert.equal(until(30000), 'in 1 min'); assert.equal(until(54 * 60000), 'in 54 min'); assert.equal(until(7200000), 'in 2h'); });
 check('the line: before Fajr, between prayers, and tomorrow after Isha', () => {

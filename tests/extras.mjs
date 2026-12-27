@@ -35,7 +35,7 @@ try {
   await openSetup('p1', 'Choose your city');
   let f = await form();
   check('setup: nothing is chosen beforehand, Save is off', f.pressed === 0 && f.row === 'Choose a method' && f.off && /a city, a calculation method and an Asr school/.test(f.hint), JSON.stringify(f));
-  check('setup: method list, two Asr choices, five steppers', (await t.ev("[document.querySelectorAll('.pt-methods button').length > 20, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length].join()")) === 'true,2,5');
+  check('setup: method list, two Asr choices, five steppers', (await t.ev("[document.querySelectorAll('.pt-methods button').length === 15, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length].join()")) === 'true,2,5');
   check('setup: says By the maker of Deen.in', /By the maker of Deen\.in/.test(await t.ev("document.querySelector('.pt-form').innerText")));
   await t.shot('prayer-setup-empty');
 
@@ -72,6 +72,31 @@ try {
   check('1.3.0 setup: Settings shows them chosen', f.pressed === 2 && f.row === 'Karachi (South Asia)' && !f.off, JSON.stringify(f));
   await t.ev("document.querySelector('.pt-form .primary').click()"); await sleep(600);
   check('1.3.0 setup: saving again changes nothing', isDeepStrictEqual(await saved('p1'), old), JSON.stringify(await saved('p1')));
+
+  // Saved with a method that is now hidden: no times, a plain reason, and nothing changed until chosen.
+  const gone = { place: EDI, method: 'Dubai', madhab: 'hanafi', adj: { asr: 2 } };
+  await reload([W('p1', 'prayer', gone, '4x2')]);
+  check('hidden method: no times, says why, asks again', await noTimes('p1') && /Dubai is no longer offered: its values are not confirmed\./.test(await t.ev(textOf('p1'))) && /Choose again/.test(await t.ev(textOf('p1'))), await t.ev(textOf('p1')));
+  await openSetup('p1', 'Choose again');
+  f = await form();
+  check('hidden method: setup chooses nothing in its place', f.pressed === 1 && f.row === 'Choose a method' && f.off && /Dubai is no longer offered/.test(await t.ev("document.querySelector('.pt-form .pt-gone').innerText")), JSON.stringify(f));
+  await t.shot('prayer-hidden-setup');
+  await t.ev(clickIn('.pt-form button', 'Cancel')); await sleep(500);
+  check('hidden method: Cancel leaves the saved data alone', isDeepStrictEqual(await saved('p1'), gone) && await noTimes('p1'), JSON.stringify(await saved('p1')));
+  await openSetup('p1', 'Choose again');
+  await t.ev("document.querySelector('.pt-select').click()"); await sleep(300);
+  await t.ev(clickIn('.pt-methods button', 'Muslim World League'));
+  await t.ev("document.querySelector('.pt-form .primary').click()"); await sleep(700);
+  check('hidden method: after choosing, times show and the rest is kept', isDeepStrictEqual(await saved('p1'), { ...gone, method: 'MuslimWorldLeague' }) && /Maghrib/.test(await t.ev(textOf('p1'))), JSON.stringify(await saved('p1')));
+  const longGone = { ...gone, method: 'Kementerian' };
+  await reload([W('h1', 'prayer', longGone, '2x2'), W('h2', 'prayer', longGone, '4x2', 0.2), W('h3', 'prayer', longGone, '2x4', 0, 0.3), W('h4', 'prayer', longGone, '4x4', 0.55)]);
+  const tight = "JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].filter((c)=>c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1||[...c.querySelectorAll('.pt-gone,.pt-choose')].some((e)=>e.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom+1)).map((c)=>[c.className,c.scrollHeight,c.clientHeight]))";
+  for (const size of [[1440, 900], [1100, 650]]) {
+    await t.size(...size); await sleep(900);
+    check(`hidden method cards at ${size.join('x')}: nothing spills`, (await t.ev(tight)) === '[]', await t.ev(tight));
+  }
+  await t.shot('prayer-hidden');
+  await t.size(1440, 900); await sleep(600);
 
   await reload([W('p1', 'prayer', pray(EDI), '4x2'), W('p2', 'prayer', pray(KOC, { madhab: 'hanafi' }), '4x4', 0.45), W('p3', 'prayer', pray(KOC), '2x2', 0, 0.4), W('p4', 'prayer', pray(EDI), '2x4', 0.2, 0.3)]);
   const wide = await t.ev(textOf('p1'));

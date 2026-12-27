@@ -5,33 +5,45 @@ import { searchCities, currentPosition } from './weather.js';
 import { fmtTime } from './timefmt.js';
 import { note } from './quiet-errors.js';
 
-// Only presets with a source listed in the library's README. France15, France18, Oman and UAE are
-// marked "Unverified" there, so they are not offered. The second value is shown under the choice.
+// A method is offered only when a named source states all of its values as the bundled library applies
+// them: angles, Isha interval, minute offsets and rounding. Read December 2026. Apart from Moonsighting,
+// none of these sources is the authority itself.
+//   adhan  adhan-js code, where the library's values come from (so not an independent check), and the
+//          only source here for the one-minute Dhuhr offset:
+//          https://cdn.jsdelivr.net/npm/adhan@4.4.4/lib/cjs/CalculationMethod.js
+//   pray   https://praytimes.org/docs/methods
+//   aladhan https://api.aladhan.com/v1/methods
+//   moon   https://moonsighting.com/how-we.html (the Committee's own page)
+// The second value is shown under the choice.
 export const METHODS = [
-  ['MuslimWorldLeague', 'Muslim World League', ''],
-  ['Egyptian', 'Egyptian', ''],
-  ['Karachi', 'Karachi (South Asia)', ''],
-  ['UmmAlQura', 'Umm al-Qura (Saudi Arabia)', 'Choose the Ramadan version during Ramadan.'],
-  ['UmmAlQuraRamadan', 'Umm al-Qura, Ramadan', ''],
-  ['NorthAmerica', 'North America (ISNA)', ''],
-  ['Dubai', 'Dubai', ''],
-  ['Kuwait', 'Kuwait', ''],
-  ['Qatar', 'Qatar', ''],
-  ['Turkey', 'Turkey', 'An approximation of the Diyanet times.'],
-  ['MoonsightingCommittee', 'Moonsighting Committee', ''],
-  ['Singapore', 'Singapore', ''],
-  ['JAKIM', 'Malaysia (JAKIM angles)', 'Its one-minute Dhuhr offset is not verified.'],
-  ['Kementerian', 'Indonesia (Kementerian angles)', 'Its one-minute Dhuhr offset is not verified.'],
-  ['Algeria', 'Algeria (angles)', 'Its one-minute Dhuhr offset is not verified.'],
-  ['Tunisia', 'Tunisia (angles)', 'Its one-minute Dhuhr offset is not verified.'],
-  ['Morocco', 'Morocco (angles)', 'Its minute offsets are not verified.'],
-  ['Jordan', 'Jordan (angles)', 'Its offsets are not verified. Add your mosque’s Maghrib offset below.'],
-  ['Russia', 'Russia', ''],
-  ['Gulf', 'Gulf region', ''],
-  ['UOIF', 'France (UOIF, 12°)', ''],
-  ['Tehran', 'Tehran', ''],
-  ['ShiaIthnaAshari', 'Shia Ithna-Ashari (Qum)', ''],
+  ['MuslimWorldLeague', 'Muslim World League', ''], // adhan
+  ['Egyptian', 'Egyptian', ''], // adhan
+  ['Karachi', 'Karachi (South Asia)', ''], // adhan
+  ['UmmAlQura', 'Umm al-Qura (Saudi Arabia)', 'Choose the Ramadan version during Ramadan.'], // adhan, pray
+  ['UmmAlQuraRamadan', 'Umm al-Qura, Ramadan', ''], // pray (120 minutes)
+  ['NorthAmerica', 'North America (ISNA)', ''], // adhan
+  ['Kuwait', 'Kuwait', ''], // adhan, aladhan
+  ['Qatar', 'Qatar', ''], // adhan, aladhan
+  ['MoonsightingCommittee', 'Moonsighting Committee', ''], // moon, adhan
+  ['Singapore', 'Singapore', ''], // adhan
+  ['Russia', 'Russia', ''], // pray, aladhan
+  ['Gulf', 'Gulf region', ''], // aladhan
+  ['UOIF', 'France (UOIF, 12°)', ''], // pray, aladhan
+  ['Tehran', 'Tehran', ''], // adhan, pray
+  ['ShiaIthnaAshari', 'Shia Ithna-Ashari (Qum)', ''], // pray (Jafari), aladhan
 ];
+// Offered up to 1.3.1 and hidden since, because no source confirmed all their values. Only their names
+// are kept, to tell someone who saved one why they are being asked again.
+const HIDDEN = {
+  Dubai: 'Dubai', // sources differ on the Asr offset: 3 minutes here and in adhan's code, 1 in its METHODS.md
+  Turkey: 'Turkey', // called an approximation of Diyanet; aladhan calls it experimental and lists no offsets
+  JAKIM: 'Malaysia (JAKIM)', // aladhan lists Fajr 20°, the library 18°; offset unconfirmed
+  Kementerian: 'Indonesia (Kementerian)', // Dhuhr offset unconfirmed
+  Algeria: 'Algeria', // Dhuhr offset unconfirmed
+  Tunisia: 'Tunisia', // Dhuhr offset unconfirmed
+  Morocco: 'Morocco', // minute offsets unconfirmed
+  Jordan: 'Jordan', // aladhan adds 5 minutes to Maghrib, the library does not
+};
 export const MADHABS = [['shafi', 'Standard'], ['hanafi', 'Hanafi']];
 export const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
 const ROWS = [PRAYERS[0], ['sunrise', 'Sunrise'], ...PRAYERS.slice(1)];
@@ -52,6 +64,12 @@ export function choices(data) {
     method: data.place && hasMethod(data.method) ? data.method : null,
     madhab: data.place && hasMadhab(data.madhab) ? data.madhab : null,
   };
+}
+
+/** Why a saved method is no longer used, or '' when there is nothing to say. */
+export function hiddenNote(data) {
+  if (!data.place || !data.method || hasMethod(data.method)) return '';
+  return `${HIDDEN[data.method] || 'Your saved method'} is no longer offered: its values are not confirmed.`;
 }
 
 /** True once a place, a method and an Asr school are all chosen. No times are shown before that. */
@@ -176,12 +194,14 @@ function mount(body, w, api) {
     if (!isReady(d)) {
       last = '';
       const card = el('div', 'pt pt-empty');
-      const b = el('button', 'pt-choose', d.place ? 'Finish setup' : 'Choose your city');
+      const hidden = hiddenNote(d);
+      const b = el('button', 'pt-choose', hidden ? 'Choose again' : d.place ? 'Finish setup' : 'Choose your city');
       b.type = 'button';
       b.addEventListener('click', () => api.connect());
       const t = line(['', '', '', '', ''], null);
       t.querySelector('u').remove();
-      card.append(titleRow('Prayer times'), el('span', 'pt-meta', 'Choose a city, method and Asr'), t, b);
+      if (hidden) card.append(titleRow('Prayer times'), el('p', 'pt-meta pt-gone', hidden), b);
+      else card.append(titleRow('Prayer times'), el('span', 'pt-meta', 'Choose a city, method and Asr'), t, b);
       body.replaceChildren(card);
       return;
     }
@@ -303,7 +323,9 @@ const connect = {
     missing.setAttribute('role', 'status');
     const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); done(); });
     const latNote = el('p', 'wcn-hint pt-lat');
+    const gone = el('p', 'wcn-hint pt-gone', hiddenNote(d) && `${hiddenNote(d)} Choose a method again.`);
     const check = () => {
+      gone.hidden = !gone.textContent || !!draft.method;
       latNote.textContent = highLatitudeNote(draft.place, draft.method);
       const left = [!draft.place && 'a city', !draft.method && 'a calculation method', !draft.madhab && 'an Asr school'].filter(Boolean);
       save.disabled = left.length > 0;
@@ -406,7 +428,7 @@ const connect = {
     actions.append(el('span'), button('btn ghost', 'Cancel', close), save);
     const form = el('div', 'pt-form');
     const scroll = el('div', 'pt-scroll');
-    scroll.append(search, results, here, status, chosen,
+    scroll.append(gone, search, results, here, status, chosen,
       label('Calculation method'), methodRow, methods, methodNote,
       label('Asr'), seg, asrNote, latNote,
       label('Match your mosque, in minutes'), steps,

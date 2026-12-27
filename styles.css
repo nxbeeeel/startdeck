@@ -3007,6 +3007,8 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .pt-meta { margin: calc(var(--u) * 3) 0 0; font-size: max(9px, calc(var(--u) * 11)); font-weight: 600; line-height: 1.35; color: var(--pt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-meta em { font-style: normal; color: var(--pt-em); }
 .pt-meta.pt-error { white-space: normal; }
+.pt-gone[hidden] { display: none; }
+.pt-empty .pt-gone { margin-bottom: auto; padding-bottom: calc(var(--u) * 6); }
 .pt-big { font-size: calc(var(--u) * 40); font-weight: 700; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
 .pt-big small { font-size: .42em; letter-spacing: 0; color: var(--pt-muted); margin-inline: .12em; }
 .pt-2x2 .pt-big { margin: auto 0 calc(var(--u) * 16); }
