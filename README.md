@@ -70,7 +70,9 @@ Prayer times are worked out on your computer, with the calculation method and As
 | **Widget looks** | Widgets start in Glass. Right-click one and choose Theme for another look. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
-| **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. |
+| **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. You can also type your mosque’s jamaat times to see them beside the calculated ones. |
+| **Habits** | Up to six daily habits. One click ticks today, with the last seven days and a run of days in a row. |
+| **Quick to-dos and forgiving search** | Type in the search bar and press Command (or Ctrl) and Enter to add it to a to-do list. Small spelling slips still find your apps. |
 | **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
 | **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
@@ -180,6 +182,7 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/search.js` | The search box |
 | `js/notes.js` | Notes |
 | `js/bookmarks-widget.js` | The Bookmarks widget |
+| `js/habit-widget.js` | Habits |
 | `js/prayer-widget.js`, `js/countdown-widget.js`, `js/quotes-widget.js` | Prayer times, Countdown and My quotes |
 | `js/daily-wallpaper.js` | The daily wallpaper |
 | `vendor/prayer-times-kit` | The library that works out prayer times |
