@@ -76,8 +76,9 @@ try {
   const about = async () => {
     await t.ev("document.querySelector('#settingsBtn').click()"); await sleep(500);
     await t.ev("document.querySelector('.s-section[data-id=about]:not(.open) .s-head')?.click()"); await sleep(600);
-    // Slow computers need longer to open the section: wait for more than its heading.
-    return t.until("(()=>{const s=document.querySelector('.s-section[data-id=about]').innerText.trim();return /\\n/.test(s)?s:'';})()");
+    // Wait for the section to open. textContent, because a long hint can be tucked behind the i button.
+    await t.until("document.querySelector('.s-section[data-id=about]').matches('.open')");
+    return t.ev("document.querySelector('.s-section[data-id=about]').textContent");
   };
   const checkNow = async () => { await t.ev("[...document.querySelectorAll('.s-section[data-id=about] button')].find((e)=>e.textContent.trim()==='Check now').click()"); await sleep(700); return t.ev("document.querySelector('dialog.ui-pop')?.innerText || ''"); };
   await tab({ tag: `v${VERSION}` }, { fresh: true });
