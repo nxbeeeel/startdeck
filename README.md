@@ -58,9 +58,12 @@ No widgets are added for you. Pick the ones you want, one at a time.
 | **Search** | Find your apps or search the web from one box. Use the search engine set in Chrome, or pick another, such as Google, DuckDuckGo, Claude, ChatGPT or Perplexity. |
 | **Modes** | Chill and Work each keep their own apps, widgets, wallpaper and clock. Turn on **Separate setups** to give each its own app bar and night mode settings too. |
 | **Clock** | Change its position and size, and use 12 or 24-hour time. Turn on **Advanced** for weight, colour, fade or a small clock in the top bar. |
-| **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. |
+| **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. Turn on **Change every day** to rotate through the ones you tick; it is off until you turn it on. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
+| **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer with the calculation method and Asr time you choose. You can move each prayer by a few minutes to match your mosque. |
+| **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
+| **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
 | **Bookmarks** | The links from a Chrome bookmarks folder you choose, including the folders inside it. |
 | **Notes** | A notes app that opens over the page. Star a note to keep it at the top. |
@@ -115,9 +118,9 @@ Startdeck is waiting for review on the Chrome Web Store. Until it is there, you 
 
 ## Privacy
 
-Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather and the widgets you connect. [The full policy](PRIVACY.md) lists each service and what is sent to it.
+Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-A backup file includes your notes, weather location and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
+A backup file includes your notes, weather and prayer places, countdown names and dates, your quotes and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
 
 <details>
 <summary><b>What each Chrome permission is for</b></summary>
@@ -141,7 +144,7 @@ A backup file includes your notes, weather location and Keep watching history, s
 ## What's next
 
 - Get listed on the Chrome Web Store
-- A new wallpaper each day, if you want one
+- More ideas from the people who use it
 
 These are plans, not promises. Have a better idea? [Tell us](https://github.com/nxbeeeel/startdeck/issues/new/choose).
 
@@ -163,12 +166,17 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/search.js` | The search box |
 | `js/notes.js` | Notes |
 | `js/bookmarks-widget.js` | The Bookmarks widget |
+| `js/prayer-widget.js`, `js/countdown-widget.js`, `js/quotes-widget.js` | Prayer times, Countdown and My quotes |
+| `js/daily-wallpaper.js` | The daily wallpaper |
+| `vendor/prayer-times-kit` | The library that works out prayer times |
 | `js/backup.js`, `js/auto-backup.js` | What goes into a backup, and automatic backups |
 | `js/access.js` | Asking for website access |
 | `js/watch-*.js` | Keep watching |
 | `engine.html`, `js/engine.js` | The 3D wallpaper tool |
 | `tests/smoke.mjs` | Checks that the main parts work |
 | `tests/features.mjs` | Checks the Bookmarks widget and automatic backups |
+| `tests/extras.mjs` | Checks prayer times, daily wallpaper, countdown, quotes and Start over |
+| `tests/prayer.mjs` | Checks the prayer time calculations |
 
 </details>
 
@@ -181,7 +189,8 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 - Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash.
 - Work wallpapers, all from Unsplash: Dark desk by [Dillon Shook](https://unsplash.com/photos/TJjTEJt0iHA), Quiet desk by [Suleman Serwar](https://unsplash.com/photos/dBMgANedFno), Concrete by [Mike Hindle](https://unsplash.com/photos/kw_6koaT6F8), City lights by [Leo Okuyama](https://unsplash.com/photos/b8f8Ptbmdu4).
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache-2.0) power the 3D wallpapers.
-- [Open-Meteo](https://open-meteo.com/) provides weather data.
+- [Open-Meteo](https://open-meteo.com/) provides weather data and city search.
+- Prayer times use prayer-times-kit from deen.in (MIT), which includes work from [adhan-js](https://github.com/batoulapps/adhan-js) (MIT). Calculated times can differ from your local mosque, so follow your mosque.
 - [Oswald](https://fonts.google.com/specimen/Oswald) and [Inter](https://rsms.me/inter/) fonts (SIL Open Font License).
 
 ## Licence
