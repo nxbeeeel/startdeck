@@ -50,6 +50,13 @@ No widgets are added for you. Pick the ones you want, one at a time.
 
 <br>
 
+<img src="docs/new-widgets.webp" width="100%" alt="Prayer times, a countdown, a quote of your own and a bookmarks folder on the new tab page, with made-up examples.">
+
+### Prayer times, countdown, your quotes and bookmarks
+Prayer times are worked out on your computer, with the calculation method and Asr school you choose. By the maker of Deen.in.
+
+<br>
+
 ## Features
 
 | | |
@@ -78,6 +85,8 @@ Startdeck is waiting for review on the Chrome Web Store. Until it is there, you 
 2. Open `chrome://extensions` and turn on **Developer mode** at the top right.
 3. Press **Load unpacked** and choose the folder that has `manifest.json` directly inside it.
 4. Open a new tab. If Chrome asks, choose **Keep it**.
+
+If you installed from GitHub, Chrome does not update Startdeck for you. Startdeck checks GitHub for a newer version at most once a day and shows a note when there is one. A Chrome Web Store copy updates by itself and does not do this.
 
 **To update:** export a backup first (open Settings, turn on **Advanced**, then **Backup**). Then download the latest release, replace the files in the same folder and press the reload button on Startdeck's card in `chrome://extensions`.
 
@@ -118,7 +127,7 @@ Startdeck is waiting for review on the Chrome Web Store. Until it is there, you 
 
 ## Privacy
 
-Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
+Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. A copy installed from GitHub also checks GitHub for a newer version. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
 A backup file includes your notes, weather and prayer places, countdown names and dates, your quotes and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
 
@@ -170,12 +179,14 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/daily-wallpaper.js` | The daily wallpaper |
 | `vendor/prayer-times-kit` | The library that works out prayer times |
 | `js/backup.js`, `js/auto-backup.js` | What goes into a backup, and automatic backups |
+| `js/release-check.js` | The new version notice for copies installed from GitHub |
 | `js/access.js` | Asking for website access |
 | `js/watch-*.js` | Keep watching |
 | `engine.html`, `js/engine.js` | The 3D wallpaper tool |
 | `tests/smoke.mjs` | Checks that the main parts work |
 | `tests/features.mjs` | Checks the Bookmarks widget and automatic backups |
 | `tests/extras.mjs` | Checks prayer times, daily wallpaper, countdown, quotes and Start over |
+| `tests/release.mjs` | Checks the new version notice for GitHub copies |
 | `tests/prayer.mjs` | Checks the prayer time calculations |
 
 </details>
