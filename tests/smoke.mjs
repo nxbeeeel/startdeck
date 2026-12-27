@@ -56,8 +56,13 @@ try {
     window.fetch=async()=>new Response(JSON.stringify({results:[{trackName:'Calendar',artistName:'Apple',artworkUrl512:'apple'},{trackName:'Google Calendar: Get Organised',artistName:'Google',artworkUrl512:'google'}]}));
     out.maker=await m.appStoreIconUrl('https://calendar.google.com/','Calendar');}finally{window.fetch=real;}return JSON.stringify(out);})()`);
   check('icons: letter not globe when busy, right maker', icons === '{"busy":["letter",true],"maker":"google"}', icons);
-  check('each mode has its own wallpaper', st === 'chill:dusk work:desk', st);
-  const missing = await t.ev("Promise.all(['desk','quiet','concrete','city','dusk','glen','mist'].flatMap((n)=>['','-thumb'].map((x)=>'assets/wallpaper-'+n+x+'.jpg')).map((u)=>fetch(u).then((r)=>r.ok?null:u,()=>u))).then((l)=>l.filter(Boolean).join(' '))");
+  const old = await open(url);
+  await old.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].wallpaper='dusk';return chrome.storage.local.set({state});})"); await old.close();
+  const moved = await open(url);
+  check('a setup with a removed wallpaper opens on Mountains', (await moved.ev("[...document.images].map((i)=>i.src).join()+[...document.querySelectorAll('*')].map((e)=>e.style?.backgroundImage||'').join()")).includes('assets/wallpaper.jpg'));
+  await moved.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].wallpaper='builtin';return chrome.storage.local.set({state});})"); await moved.close();
+  check('each mode has its own wallpaper', st === 'chill:builtin work:desk', st);
+  const missing = await t.ev("Promise.all(['desk','quiet','concrete','city'].flatMap((n)=>['','-thumb'].map((x)=>'assets/wallpaper-'+n+x+'.jpg')).map((u)=>fetch(u).then((r)=>r.ok?null:u,()=>u))).then((l)=>l.filter(Boolean).join(' '))");
   check('every wallpaper file is there', missing === '', missing);
   const asked = await t.ev(`(async()=>{let got=null;chrome.search.query=async(o)=>{got=o;};const i=document.querySelector('.sr-input');i.focus();i.value='zzqq hills';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(r=>setTimeout(r,200));i.value='';i.blur();return JSON.stringify(got);})()`);
   check("search uses Chrome's own search engine", asked === '{"text":"zzqq hills","disposition":"CURRENT_TAB"}', asked);

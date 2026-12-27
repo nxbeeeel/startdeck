@@ -145,19 +145,8 @@ function normalize(st) {
   const legacyWall = st.settings.wallpaper;
   for (const p of st.profiles) if (!p.wallpaper) p.wallpaper = legacyWall || 'builtin';
   delete st.settings.wallpaper;
-  // Prairie became Chill's wallpaper: switch Chill over once if it still had the old default.
-  if (!st.prairieDefault) {
-    const chill = st.profiles.find((p) => p.id === 'chill');
-    if (chill?.wallpaper === 'builtin') { chill.wallpaper = 'dusk'; if (chill.clock) delete chill.clock.top; }
-    st.prairieDefault = true;
-  }
-  // Dusk replaced Prairie as Chill's built-in wallpaper.
-  for (const p of st.profiles) if (p.wallpaper === 'prairie') p.wallpaper = 'dusk';
-  if (!st.duskDefault) {
-    const chill = st.profiles.find((p) => p.id === 'chill');
-    if (chill?.wallpaper === 'dusk' && chill.clock?.clockFade == null) chill.clock = { ...chill.clock, clockFade: 30 };
-    st.duskDefault = true;
-  }
+  // Prairie, Dusk, Glen and Mist are no longer included: setups that used them get Mountains.
+  for (const p of st.profiles) if (['prairie', 'dusk', 'glen', 'mist'].includes(p.wallpaper)) { p.wallpaper = 'builtin'; delete p.clock; }
   // Dark desk became Work's wallpaper: switch Work over once if it still had the old default.
   if (!st.deskDefault) {
     const work = st.profiles.find((p) => p.id === 'work');
@@ -269,10 +258,9 @@ function freshState() {
     profiles: MODES.map((m) => ({
       id: m.id, name: m.name,
       apps: m.defaults.map(([name, url]) => ({ id: uid(), name, url, icon: null })),
-      wallpaper: m.id === 'chill' ? 'dusk' : 'desk',
-      ...(m.id === 'chill' ? { clock: { clockFade: 30 } } : {}), // Dusk looks best with the clock fading into the hills
+      wallpaper: m.id === 'chill' ? 'builtin' : 'desk',
     })),
-    prairieDefault: true, duskDefault: true, deskDefault: true, wxLocSet: true,
+    deskDefault: true, wxLocSet: true,
   };
 }
 
@@ -1960,9 +1948,6 @@ function renderModeList() {
 // cut to the mask's shape (white = in front of the clock).
 const BUILTINS = {
   builtin: { name: 'Mountains', bg: 'assets/wallpaper.jpg', fg: 'assets/wallpaper-fg.webp', thumb: 'assets/wallpaper-thumb.jpg' },
-  dusk: { name: 'Dusk', bg: 'assets/wallpaper-dusk.jpg', fg: 'assets/wallpaper-dusk-fg.webp', thumb: 'assets/wallpaper-dusk-thumb.jpg', clockTop: 20, clockFade: 30 },
-  glen: { name: 'Glen', bg: 'assets/wallpaper-glen.jpg', fg: 'assets/wallpaper-glen-fg.webp', thumb: 'assets/wallpaper-glen-thumb.jpg', clockTop: 13.5, clockFade: 20 },
-  mist: { name: 'Mist', bg: 'assets/wallpaper-mist.jpg', fg: 'assets/wallpaper-mist-fg.webp', thumb: 'assets/wallpaper-mist-thumb.jpg', clockTop: 10, clockFade: 20 },
   // Unsplash photos. Without a cut-out (fg), the clock simply sits on the picture.
   desk: { name: 'Dark desk', bg: 'assets/wallpaper-desk.jpg', fg: 'assets/wallpaper-desk-fg.webp', thumb: 'assets/wallpaper-desk-thumb.jpg', clockTop: 11 },
   quiet: { name: 'Quiet desk', bg: 'assets/wallpaper-quiet.jpg', thumb: 'assets/wallpaper-quiet-thumb.jpg', clockTop: 12 },
@@ -2241,7 +2226,7 @@ async function renderWallGrid() {
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
   let mine = [];
   try { mine = await listWallpapers(); } catch { /* storage unavailable */ }
-  const items = [...['dusk', 'desk', 'quiet', 'concrete', 'city', 'builtin', 'glen', 'mist'].map((id) => ({ id, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
+  const items = [...['builtin', 'desk', 'quiet', 'concrete', 'city'].map((id) => ({ id, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
     ...mine.map((w) => { const u = URL.createObjectURL(w.thumb); thumbUrls.push(u); return { id: w.id, name: w.name, thumb: u, mine: true, clockFade: w.clockFade }; })];
   grid.innerHTML = '';
   for (const it of items) {

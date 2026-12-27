@@ -32,14 +32,14 @@ You open a new tab many times a day, usually on the way to something else. Start
 </picture>
 
 ### One page for work, one for time off
-Switch between Chill and Work in one click. Pick from eight wallpapers or use your own photo.
+Switch between Chill and Work in one click. Pick from five wallpapers or use your own photo.
 
 <br>
 
 <img src="docs/layers.webp" width="100%" alt="The clock sits inside the picture: the wallpaper, the time and the monitor shown as three separate layers.">
 
 ### The clock sits inside the picture
-On Mountains, Dusk, Glen, Mist and Dark desk, the time sits between the background and what stands in front of it. To do this with your own photo, download the optional depth model (about 27 MB). It runs on your computer, so the photo never leaves it.
+On Mountains and Dark desk, the time sits between the background and what stands in front of it. To do this with your own photo, download the optional depth model (about 27 MB). It runs on your computer, so the photo never leaves it.
 
 <br>
 
@@ -58,7 +58,7 @@ No widgets are added for you. Pick the ones you want, one at a time.
 | **Search** | Find your apps or search the web from one box. Use the search engine set in Chrome, or pick another, such as Google, DuckDuckGo, Claude, ChatGPT or Perplexity. |
 | **Modes** | Chill and Work each keep their own apps, widgets, wallpaper and clock. Turn on **Separate setups** to give each its own app bar and night mode settings too. |
 | **Clock** | Change its position and size, and use 12 or 24-hour time. Turn on **Advanced** for weight, colour, fade or a small clock in the top bar. |
-| **Wallpapers** | Eight built in, or your own photo. Add blur if you want it softer. |
+| **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
@@ -174,7 +174,7 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 
 ## Credits
 
-- Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash. Dusk, Glen and Mist come from BetterTab.
+- Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash.
 - Work wallpapers, all from Unsplash: Dark desk by [Dillon Shook](https://unsplash.com/photos/TJjTEJt0iHA), Quiet desk by [Suleman Serwar](https://unsplash.com/photos/dBMgANedFno), Concrete by [Mike Hindle](https://unsplash.com/photos/kw_6koaT6F8), City lights by [Leo Okuyama](https://unsplash.com/photos/b8f8Ptbmdu4).
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache-2.0) power the 3D wallpapers.
 - [Open-Meteo](https://open-meteo.com/) provides weather data.
