@@ -555,7 +555,7 @@ const connect = {
       label('Asr'), seg, asrNote, latNote,
       label('Match your mosque, in minutes'), steps,
       label('Your mosque’s jamaat times (optional)'), jamaat,
-      el('p', 'wcn-hint', 'Shown as you type them, beside the calculated times. They stay the same until you change them. On Fridays the Jumu’ah time is shown at Dhuhr.'),
+      el('p', 'wcn-hint', 'Shown as you type them, beside the calculated times. They stay the same until you change them. On Fridays your Jumu’ah time shows at Dhuhr, or nothing if you have not typed one.'),
       el('p', 'wcn-hint', 'Calculated times. Far from the equator some are estimates. Follow your local mosque.'));
     form.append(scroll, missing, el('p', 'pt-from pt-by', BY), actions);
     box.replaceChildren(form);

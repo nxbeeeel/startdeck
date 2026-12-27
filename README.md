@@ -71,7 +71,7 @@ Prayer times are worked out on your computer, with the calculation method and As
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. You can also type your mosque’s jamaat times to see them beside the calculated ones. |
-| **Habits** | Up to six daily habits. One click ticks today, with the last seven days and a run of days in a row. |
+| **Habits** | Up to six daily habits. One click ticks today, with the last seven days and how many days in a row. |
 | **Quick to-dos and forgiving search** | Type in the search bar and press Command (or Ctrl) and Enter to add it to a to-do list. Small spelling slips still find your apps. |
 | **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
 | **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
@@ -127,6 +127,7 @@ Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for
 | `/` or just start typing | Search |
 | `Enter` | Open the matching app, or search the web if there is none |
 | `Shift` + `Enter` | Search the web |
+| `⌘` or `Ctrl` + `Enter` | Add what you typed to a to-do list |
 | `Tab` | Move through the matches |
 | `←` `→` | Move between apps in the bar |
 | `Esc` | Close search, a menu, the drawer or Notes |
@@ -136,7 +137,7 @@ Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for
 
 Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. A copy installed from GitHub also checks GitHub for a newer version. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-A backup file includes your notes, weather and prayer places, countdown names and dates, your quotes and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
+A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, countdown names and dates, your quotes and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
 
 <details>
 <summary><b>What each Chrome permission is for</b></summary>
