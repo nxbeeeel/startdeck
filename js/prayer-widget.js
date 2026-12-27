@@ -37,7 +37,28 @@ export const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['
 const ROWS = [PRAYERS[0], ['sunrise', 'Sunrise'], ...PRAYERS.slice(1)];
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11c0-4 4-6 8-8 4 2 8 4 8 8v10"/><path d="M2.5 21h19M9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/></svg>';
 
-const methodName = (id) => (METHODS.find((m) => m[0] === id) || METHODS[0])[1];
+const BY = 'By the maker of Deen.in';
+const hasMethod = (id) => METHODS.some((m) => m[0] === id);
+const hasMadhab = (id) => MADHABS.some((m) => m[0] === id);
+const methodName = (id) => METHODS.find((m) => m[0] === id)?.[1] || '';
+
+/**
+ * The method and Asr school the person has chosen, or null for each one still to choose. Nothing is
+ * filled in for them. A widget with no place was never saved: 1.3.0 wrote its own values into new
+ * widgets, so those do not count as choices.
+ */
+export function choices(data) {
+  return {
+    method: data.place && hasMethod(data.method) ? data.method : null,
+    madhab: data.place && hasMadhab(data.madhab) ? data.madhab : null,
+  };
+}
+
+/** True once a place, a method and an Asr school are all chosen. No times are shown before that. */
+export function isReady(data) {
+  const c = choices(data);
+  return !!(c.method && c.madhab);
+}
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The calendar day at the place, as a date on this computer at midday (the library reads the day only). */
@@ -49,6 +70,8 @@ export function dayAt(now, tz, plus = 0) {
 }
 
 export function timesFor(data, now = new Date(), plus = 0) {
+  // The library has its own defaults for a missing method or school, so it is never asked without both.
+  if (!isReady(data)) throw new Error('Place, method and Asr school are not all chosen');
   const { place } = data;
   return calculatePrayerTimes({ latitude: place.lat, longitude: place.lon }, dayAt(now, place.tz, plus), {
     method: data.method, madhab: data.madhab, adjustments: { ...data.adj },
@@ -112,10 +135,10 @@ function clockInto(node, text, estimated) {
   return node;
 }
 
-// The title, with the small "From deen.in" note beside it: the times come from deen.in's library.
+// The title, with the small "By the maker of Deen.in" note under it: the times come from that library.
 function titleRow(text) {
   const row = el('div', 'pt-name');
-  row.append(el('span', 'pt-title', text), el('span', 'pt-from', 'From deen.in'));
+  row.append(el('span', 'pt-title', text), el('span', 'pt-from', BY));
   return row;
 }
 
@@ -135,14 +158,15 @@ function mount(body, w, api) {
   let last = '';
   function draw() {
     const d = w.data;
-    if (!d.place) {
+    if (!isReady(d)) {
+      last = '';
       const card = el('div', 'pt pt-empty');
-      const b = el('button', 'pt-choose', 'Choose your city');
+      const b = el('button', 'pt-choose', d.place ? 'Finish setup' : 'Choose your city');
       b.type = 'button';
       b.addEventListener('click', () => api.connect());
       const t = line(['', '', '', '', ''], null);
       t.querySelector('u').remove();
-      card.append(titleRow('Prayer times'), el('span', 'pt-meta', 'Today’s times for your city'), t, b);
+      card.append(titleRow('Prayer times'), el('span', 'pt-meta', 'Choose a city, method and Asr'), t, b);
       body.replaceChildren(card);
       return;
     }
@@ -246,7 +270,7 @@ const connect = {
   title: 'Place and method',
   render(box, w, { done, close }) {
     const d = w.data;
-    const draft = { place: d.place || null, method: d.method || 'MuslimWorldLeague', madhab: d.madhab || 'shafi', adj: { ...d.adj } };
+    const draft = { place: d.place || null, ...choices(d), adj: { ...d.adj } };
     const button = (cls, text, onClick) => {
       const b = el('button', cls, text);
       b.type = 'button';
@@ -258,11 +282,19 @@ const connect = {
     const status = el('p', 'wcn-hint pt-status', '');
     status.setAttribute('role', 'status');
     const chosen = el('div', 'pt-chosen');
-    const save = button('btn primary', 'Save', () => { Object.assign(w.data, draft); done(); });
+    const missing = el('p', 'wcn-hint pt-missing', '');
+    missing.setAttribute('role', 'status');
+    const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); done(); });
+    const check = () => {
+      const left = [!draft.place && 'a city', !draft.method && 'a calculation method', !draft.madhab && 'an Asr school'].filter(Boolean);
+      save.disabled = left.length > 0;
+      missing.hidden = !left.length;
+      missing.textContent = left.length ? `To save, choose ${left.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '';
+    };
     const search = el('input', 's-input pt-input');
     const showPlace = () => {
       const p = draft.place;
-      save.disabled = !p;
+      check();
       chosen.hidden = !p;
       if (p) chosen.replaceChildren(el('b', '', p.name), el('span', '', p.detail || ''), button('pt-change', 'Change', () => search.focus()));
     };
@@ -310,15 +342,16 @@ const connect = {
       if (yes) methods.querySelector('[aria-pressed="true"]')?.focus();
     };
     const showMethod = () => {
-      const m = METHODS.find((x) => x[0] === draft.method) || METHODS[0];
-      methodRow.replaceChildren(el('span', '', m[1]), el('i', '', '›'));
-      methodRow.setAttribute('aria-label', `Calculation method: ${m[1]}`);
-      methodNote.textContent = m[2];
-      methodNote.hidden = !m[2];
-      for (const b of methods.children) b.setAttribute('aria-pressed', String(b.dataset.id === m[0]));
+      const m = METHODS.find((x) => x[0] === draft.method);
+      const name = m ? m[1] : 'Choose a method';
+      methodRow.replaceChildren(el('span', '', name), el('i', '', '›'));
+      methodRow.setAttribute('aria-label', `Calculation method: ${m ? name : 'not chosen'}`);
+      methodNote.textContent = m?.[2] || '';
+      methodNote.hidden = !m?.[2];
+      for (const b of methods.children) b.setAttribute('aria-pressed', String(b.dataset.id === draft.method));
     };
     for (const [id, name] of METHODS) {
-      const b = button('pt-method-item', name, () => { draft.method = id; showMethod(); open(false); methodRow.focus(); });
+      const b = button('pt-method-item', name, () => { draft.method = id; showMethod(); check(); open(false); methodRow.focus(); });
       b.dataset.id = id;
       methods.append(b);
     }
@@ -329,7 +362,7 @@ const connect = {
     seg.setAttribute('aria-label', 'Asr (madhab)');
     const showAsr = () => { for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.id === draft.madhab)); };
     for (const [id, name] of MADHABS) {
-      const b = button('', name, () => { draft.madhab = id; showAsr(); });
+      const b = button('', name, () => { draft.madhab = id; showAsr(); check(); });
       b.dataset.id = id;
       seg.append(b);
     }
@@ -350,7 +383,7 @@ const connect = {
     }
 
     const actions = el('div', 'wcn-actions');
-    actions.append(el('span', 'pt-from', 'From deen.in'), button('btn ghost', 'Cancel', close), save);
+    actions.append(el('span'), button('btn ghost', 'Cancel', close), save);
     const form = el('div', 'pt-form');
     const scroll = el('div', 'pt-scroll');
     scroll.append(search, results, here, status, chosen,
@@ -358,7 +391,7 @@ const connect = {
       label('Asr'), seg,
       label('Match your mosque, in minutes'), steps,
       el('p', 'wcn-hint', 'Calculated times. Far from the equator some are estimates. Follow your local mosque.'));
-    form.append(scroll, actions);
+    form.append(scroll, missing, el('p', 'pt-from pt-by', BY), actions);
     box.replaceChildren(form);
     showPlace();
     showMethod();
@@ -369,12 +402,12 @@ const connect = {
 export const prayerWidgets = {
   prayer: {
     name: 'Prayer times',
-    description: 'Today’s prayer times for your city, worked out on this computer. From deen.in.',
+    description: 'Today’s prayer times for your city, worked out on this computer. By the maker of Deen.in.',
     icon: ICON,
     theme: {}, // its own look ("Default"): a white card, like the world clock
     size: '4x2',
     sizes: ['2x2', '2x4', '4x2', '4x4'],
-    create: () => ({ method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }),
+    create: () => ({ adj: {} }),
     mount,
     connect,
   },

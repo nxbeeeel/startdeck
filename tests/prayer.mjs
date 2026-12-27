@@ -2,7 +2,7 @@
 import './node-shim.mjs';
 import assert from 'node:assert/strict';
 import { calculatePrayerTimes } from '../vendor/prayer-times-kit/prayer-times-kit.js';
-import { METHODS, timesFor, nextPrayer, until, dayAt, view } from '../js/prayer-widget.js';
+import { METHODS, MADHABS, timesFor, nextPrayer, until, dayAt, view, choices, isReady, prayerWidgets } from '../js/prayer-widget.js';
 
 const places = {
   Edinburgh: { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London' },
@@ -46,4 +46,22 @@ check('the line: before Fajr, between prayers, and tomorrow after Isha', () => {
   const mid = at(8); assert.equal(mid.next.key, 'asr'); assert.ok(mid.at > 30 && mid.at < 50, `mid ${mid.at}`);
   const late = at(17); assert.equal(late.next.key, 'fajr'); assert.equal(late.plus, 1); assert.ok(late.at > 0 && late.at < 10, `late ${late.at}`);
 });
+check('a new widget has nothing chosen', () => assert.deepEqual(prayerWidgets.prayer.create(), { adj: {} }));
+check('no times unless place, method and Asr school are all chosen', () => {
+  const full = { place: places.Kochi, method: 'Karachi', madhab: 'shafi', adj: {} };
+  for (const bad of [{ method: undefined }, { madhab: undefined }, { place: null }, { method: 'Custom' }, { method: '' }, { madhab: 'other' }]) {
+    const d = { ...full, ...bad };
+    assert.equal(isReady(d), false, JSON.stringify(bad));
+    assert.throws(() => timesFor(d, noon), JSON.stringify(bad));
+    assert.throws(() => nextPrayer(d, noon), JSON.stringify(bad));
+  }
+});
+check('1.3.0 saved choices are kept, every method and school', () => {
+  for (const [method] of METHODS) for (const [madhab] of MADHABS) {
+    const d = { place: places.Kochi, method, madhab, adj: {} };
+    assert.deepEqual(choices(d), { method, madhab });
+    assert.ok(isReady(d));
+  }
+});
+check('1.3.0 values on a widget never set up do not count', () => assert.deepEqual(choices({ method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }), { method: null, madhab: null }));
 process.exit(n ? 1 : 0);

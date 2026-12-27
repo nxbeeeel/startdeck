@@ -1,6 +1,7 @@
 // Prayer times, daily wallpaper, countdown and own quotes, in a clean, separate Chrome.
 //   node tests/extras.mjs [folder for pictures]
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { harness, sleep } from './harness.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), shots = process.argv[2];
@@ -23,26 +24,77 @@ try {
   const reload = async (list) => { await t.ev(widgets(list)); await t.close(); t = await b.open(); };
 
   /* ---------- prayer times ---------- */
+  const saved = (id) => t.ev(`chrome.storage.local.get('state').then(({state})=>state.profiles.find((p)=>p.id===state.activeProfile).widgets.find((w)=>w.id===${JSON.stringify(id)}).data)`);
+  const noTimes = (id) => t.ev(`(()=>{const e=document.querySelector('.widget[data-id="${id}"]');return !!e.querySelector('.pt-empty') && !e.querySelector('.pt-big, .pt-cols, .pt-rows, .pt-ticks') && !/\\d:\\d\\d/.test(e.innerText);})()`);
+  const form = () => t.ev("({pressed:document.querySelectorAll('.pt-form [aria-pressed=true]').length,row:document.querySelector('.pt-select span').textContent,off:document.querySelector('.pt-form .primary').disabled,hint:document.querySelector('.pt-missing').textContent})");
+  const openSetup = async (id, label) => { await t.ev(clickIn(`.widget[data-id="${id}"] button`, label), true); await sleep(700); };
+
+  // As 1.3.0 left a widget that was added but never set up: its own values, no place.
   await reload([W('p1', 'prayer', { method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }, '4x2')]);
-  check('asks for a city first', /Choose your city/.test(await t.ev(textOf('p1'))), await t.ev(textOf('p1')));
-  await t.ev(clickIn('.widget[data-id="p1"] button', 'Choose your city'), true); await sleep(700);
-  check('the form has method, madhab and five steppers, Save waits for a place', (await t.ev("[document.querySelectorAll('.pt-methods button').length > 20, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length, document.querySelector('.pt-form .primary').disabled].join()")) === 'true,2,5,true');
+  check('asks for a city first', /Choose your city/.test(await t.ev(textOf('p1'))) && await noTimes('p1'), await t.ev(textOf('p1')));
+  await openSetup('p1', 'Choose your city');
+  let f = await form();
+  check('setup: nothing is chosen beforehand, Save is off', f.pressed === 0 && f.row === 'Choose a method' && f.off && /a city, a calculation method and an Asr school/.test(f.hint), JSON.stringify(f));
+  check('setup: method list, two Asr choices, five steppers', (await t.ev("[document.querySelectorAll('.pt-methods button').length > 20, document.querySelectorAll('.pt-seg button').length, document.querySelectorAll('.pt-step').length].join()")) === 'true,2,5');
+  check('setup: says By the maker of Deen.in', /By the maker of Deen\.in/.test(await t.ev("document.querySelector('.pt-form').innerText")));
+  await t.shot('prayer-setup-empty');
+
+  // A place alone, or with only one of the two choices, shows no times.
+  for (const [name, data] of [['a place only', { place: EDI, adj: {} }], ['no Asr school', { place: EDI, method: 'Egyptian', adj: {} }], ['no method', { place: EDI, madhab: 'hanafi', adj: {} }]]) {
+    await reload([W('p1', 'prayer', data, '4x2')]);
+    check(`no times with ${name}`, await noTimes('p1') && /Finish setup/.test(await t.ev(textOf('p1'))), await t.ev(textOf('p1')));
+  }
+  await openSetup('p1', 'Finish setup');
+  f = await form();
+  check('setup: keeps the one choice made and waits for the other', f.pressed === 1 && f.off && f.hint === 'To save, choose a calculation method.', JSON.stringify(f));
   await t.ev("document.querySelector('.pt-select').click()"); await sleep(300);
   await t.ev(clickIn('.pt-methods button', 'Egyptian'));
   await t.ev("document.querySelectorAll('.pt-step button')[1].click()");
-  await t.ev("document.querySelectorAll('.pt-seg button')[1].click()");
-  check('method, Asr and minutes can be changed', (await t.ev("[document.querySelector('.pt-select span').textContent, document.querySelector('.pt-methods').hidden, document.querySelector('.pt-step output').textContent, document.querySelectorAll('.pt-seg button')[1].getAttribute('aria-pressed')].join()")) === 'Egyptian,true,+1,true');
+  f = await form();
+  check('method, Asr and minutes can be chosen', !f.off && f.row === 'Egyptian' && f.hint === '' && (await t.ev("[document.querySelector('.pt-methods').hidden, document.querySelector('.pt-step output').textContent].join()")) === 'true,+1', JSON.stringify(f));
   await t.shot('prayer-settings');
+  await t.ev("document.querySelector('.pt-form .primary').click()"); await sleep(700);
+  const kept = await saved('p1');
+  check('saving stores the choices and shows times', kept.method === 'Egyptian' && kept.madhab === 'hanafi' && /Maghrib/.test(await t.ev(textOf('p1'))), JSON.stringify(kept));
+
+  // A widget just added from the gallery has no method or school in it.
+  await reload([]);
+  await t.ev("import(chrome.runtime.getURL('js/prayer-widget.js')).then((m)=>{window.__new=m.prayerWidgets.prayer.create()})");
+  check('a new widget starts with no method or Asr school', (await t.ev('JSON.stringify(window.__new)')) === '{"adj":{}}');
+
+  // Set up in 1.3.0: the saved choices are used and shown as chosen.
+  const old = { place: EDI, method: 'Karachi', madhab: 'hanafi', adj: { asr: 3 } };
+  await reload([W('p1', 'prayer', old, '4x4')]);
+  check('1.3.0 setup: times show with the saved choices', /Karachi \(South Asia\), Hanafi Asr/.test(await t.ev(textOf('p1'))), await t.ev(textOf('p1')));
+  await t.ev("document.querySelector('.widget[data-id=\"p1\"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:700,clientY:200}))"); await sleep(400);
+  await t.ev("[...document.querySelectorAll('button,[role=menuitem]')].find((x)=>x.textContent.trim()==='Settings' && x.offsetParent && !x.closest('#settingsDialog,#dock'))?.click()"); await sleep(700);
+  f = await form();
+  check('1.3.0 setup: Settings shows them chosen', f.pressed === 2 && f.row === 'Karachi (South Asia)' && !f.off, JSON.stringify(f));
+  await t.ev("document.querySelector('.pt-form .primary').click()"); await sleep(600);
+  check('1.3.0 setup: saving again changes nothing', isDeepStrictEqual(await saved('p1'), old), JSON.stringify(await saved('p1')));
+
   await reload([W('p1', 'prayer', pray(EDI), '4x2'), W('p2', 'prayer', pray(KOC, { madhab: 'hanafi' }), '4x4', 0.45), W('p3', 'prayer', pray(KOC), '2x2', 0, 0.4), W('p4', 'prayer', pray(EDI), '2x4', 0.2, 0.3)]);
   const wide = await t.ev(textOf('p1'));
   check('wide: city, countdown and the five prayers', /Edinburgh/.test(wide) && /in \d/.test(wide) && /Fajr[\s\S]*Dhuhr[\s\S]*Asr[\s\S]*Maghrib[\s\S]*Isha/.test(wide), wide);
   const large = await t.ev(textOf('p2'));
   check('large: Sunrise, method, Hanafi', /Sunrise/.test(large) && /Muslim World League, Hanafi Asr/.test(large), large);
   check('small: next prayer and countdown', /in \d/.test(await t.ev(textOf('p3'))) && /Kochi/.test(await t.ev(textOf('p3'))), await t.ev(textOf('p3')));
-  check('every size says From deen.in', await t.ev("[...document.querySelectorAll('.type-prayer .pt')].length === 4 && [...document.querySelectorAll('.type-prayer .pt')].every((e)=>e.innerText.includes('From deen.in'))"));
+  check('every size says By the maker of Deen.in', await t.ev("[...document.querySelectorAll('.type-prayer .pt')].length === 4 && [...document.querySelectorAll('.type-prayer .pt')].every((e)=>e.innerText.includes('By the maker of Deen.in'))"));
   const spill = "JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].filter((e)=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map((e)=>[e.className,e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]))";
   check('nothing spills out of any size', (await t.ev(spill)) === '[]', await t.ev(spill));
+  // The note and the title are never cut off or pushed outside the card, filled or empty, big or small screen.
+  const cut = "JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].flatMap((c)=>{const box=c.getBoundingClientRect();return [...c.querySelectorAll('.pt-from, .pt-title, .pt-choose')].filter((e)=>{const r=e.getBoundingClientRect();return e.scrollWidth>e.clientWidth+1||r.right>box.right+1||r.bottom>box.bottom+1;}).map((e)=>c.className+' '+e.textContent);}))";
+  check('title and note are whole at every size', (await t.ev(cut)) === '[]', await t.ev(cut));
   await sleep(600); await t.shot('prayer');
+  await t.size(1100, 650); await sleep(900);
+  check('small screen: nothing spills or is cut', (await t.ev(spill)) === '[]' && (await t.ev(cut)) === '[]', await t.ev(spill) + await t.ev(cut));
+  await reload([W('e1', 'prayer', { adj: {} }, '2x2'), W('e2', 'prayer', { adj: {} }, '4x2', 0.2), W('e3', 'prayer', { place: EDI, adj: {} }, '2x4', 0, 0.3), W('e4', 'prayer', { adj: {} }, '4x4', 0.55)]);
+  for (const size of [[1440, 900], [1100, 650]]) {
+    await t.size(...size); await sleep(900);
+    check(`empty cards at ${size.join('x')}: nothing spills or is cut`, (await t.ev(spill)) === '[]' && (await t.ev(cut)) === '[]', await t.ev(spill) + await t.ev(cut));
+  }
+  await t.shot('prayer-empty');
+  await reload([W('p1', 'prayer', pray({ name: 'Tromsø', lat: 69.65, lon: 18.96, tz: 'Europe/Oslo' }), '2x2'), W('p2', 'prayer', pray(EDI), '4x2', 0.2)]);
 
   /* ---------- daily wallpaper ---------- */
   const st = () => t.ev("chrome.storage.local.get('state').then(({state})=>{const p=state.profiles.find((x)=>x.id===state.activeProfile);return {w:p.wallpaper,daily:p.daily||null,h24:state.settings.clock24,saved:p.wallClocks||{}};})");
