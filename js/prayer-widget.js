@@ -32,7 +32,7 @@ export const METHODS = [
   ['Tehran', 'Tehran', ''],
   ['ShiaIthnaAshari', 'Shia Ithna-Ashari (Qum)', ''],
 ];
-export const MADHABS = [['shafi', 'Shafi, Maliki, Hanbali'], ['hanafi', 'Hanafi']];
+export const MADHABS = [['shafi', 'Shafi’i, Maliki, Hanbali'], ['hanafi', 'Hanafi']];
 export const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
 const ROWS = [PRAYERS[0], ['sunrise', 'Sunrise'], ...PRAYERS.slice(1)];
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11c0-4 4-6 8-8 4 2 8 4 8 8v10"/><path d="M2.5 21h19M9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/></svg>';
