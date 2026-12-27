@@ -2,6 +2,7 @@
 import { note } from './quiet-errors.js'; // first: keeps handled failures off chrome://extensions
 import * as ort from '../vendor/ort/ort.wasm.min.mjs';
 import * as store from './store.js';
+import { dayKey } from './daily-wallpaper.js';
 import {
   engineInstalled, downloadEngine, loadModelBytes, putWallpaper, removeEngine, MODEL_SIZE_MB,
 } from './wallstore.js';
@@ -564,6 +565,7 @@ $('#saveBtn').addEventListener('click', async () => {
     const mode = state?.profiles?.find((p) => p.id === state.activeProfile);
     if (mode) {
       mode.wallpaper = id;            // wallpapers are per mode (Chill / Work)
+      if (mode.daily?.on) { mode.daily.ids.push(id); mode.daily.day = dayKey(); } // joins the rotation, shows today
       // Colour, fade and position stay with this wallpaper (see wallClocks in app.js).
       const look = { clockColor, clockCustom, clockFade: +$('#clockFade').value, top: +$('#clockTop').value };
       mode.wallClocks = { ...(mode.wallClocks || {}), [id]: { ...(mode.wallClocks?.[id] || {}), ...look } };

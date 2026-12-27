@@ -723,6 +723,17 @@ body.night .continue:hover :is(.continue-label, .watch-card) { opacity: 1; }
 }
 .wall-add:hover { background: rgba(255,255,255,.09); }
 .wall-add:disabled { opacity: .45; cursor: default; }
+/* "Change every day": every picture in the rotation is ticked, and today's says so. */
+.wall-item .wi-tick, .wall-item .wi-today { display: none; position: absolute; top: 6px; }
+.wall-grid.daily .wi-tick {
+  display: block; left: 6px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+  border: 1.6px solid #fff; background: rgba(0,0,0,.35); box-shadow: 0 1px 4px rgba(0,0,0,.4);
+}
+.wall-grid.daily [aria-checked="true"] .wi-tick { background: #fff; }
+.wall-grid.daily [aria-checked="true"] .wi-tick::after { content: ""; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px; border: solid #111; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.wall-grid.daily [aria-checked="false"] img { opacity: .55; }
+.wall-grid.daily .today .wi-today { display: block; left: 29px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 16px; color: #fff; background: #ff3b5c; }
+.wall-item:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .engine-row { align-items: flex-start; }
 .engine-actions { display: flex; gap: 6px; flex: none; }
 .engine-actions .btn { padding: 8px 12px; font-size: 13px; }

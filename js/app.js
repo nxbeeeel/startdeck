@@ -14,6 +14,7 @@ import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { withoutPrivate, backupText } from './backup.js';
 import * as autoBackup from './auto-backup.js';
+import { dayKey, nextInRotation, cleanDaily, dueWallpaper, setDaily } from './daily-wallpaper.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import * as access from './access.js';
 import { WATCH_SITES } from './watch-sites.js';
@@ -111,6 +112,8 @@ function loadClock(st = state) {
   else delete st.settings.showDate;
 }
 
+let rolledDaily = false; // normalize() moved a picture on: save it
+
 // Settings that always stay the same in both modes, even with separate setups.
 const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop'];
 
@@ -176,6 +179,12 @@ function normalize(st) {
     swapSettings(st, st.settingsMode, st.activeProfile);
   }
   if (st.settings.splitModes) st.settingsMode = st.activeProfile;
+  // A new day: modes with the daily wallpaper move on, before the clock for the picture is loaded.
+  for (const p of st.profiles) {
+    cleanDaily(p);
+    const next = dueWallpaper(p);
+    if (next) { p.wallpaper = next; p.daily.day = dayKey(); rolledDaily = true; }
+  }
   loadClock(st);
   return st;
 }
@@ -333,6 +342,7 @@ function tick() {
   const key = hh + ':' + m;
   if (key !== lastMinute) {
     lastMinute = key;
+    rollDaily(); // a tab left open past midnight gets the new day's picture
     clockEl.textContent = `${hh}:${m}`;
     dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     document.title = 'New Tab';
@@ -1443,8 +1453,19 @@ const SETTINGS = [
     id: 'wallpaper',
     title: 'Wallpaper',
     icon: ICON.wallpaper,
-    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${state.settings.wallBlur ? ' · blurred' : ''}`,
+    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${profile().daily?.on ? ' · changes daily' : ''}${state.settings.wallBlur ? ' · blurred' : ''}`,
     items: [
+      {
+        type: 'toggle', label: 'Change every day', inputClass: 'daily-toggle',
+        hint: () => {
+          const d = profile().daily;
+          if (!d?.on) return 'Off: the wallpaper you choose stays';
+          return d.ids.length > 1 ? `${d.ids.length} ticked below. The next one shows each new day.` : 'Tick at least one more below, your own photos too.';
+        },
+        get: () => !!profile().daily?.on,
+        set: (v) => { setDaily(profile(), v); save(); },
+        onChange: () => settingsUI.refresh(),
+      },
       {
         type: 'custom',
         render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-grid" id="wallGrid"></div>'; },
@@ -2226,6 +2247,72 @@ function useWallpaper(id) {
   applyWallpaper(null, { rise: true });
 }
 
+/** Puts a mode's daily picture on screen, keeping each picture's own clock. */
+function showDaily(p, id) {
+  if (p !== profile()) { p.wallpaper = id; return false; }
+  if (!document.hidden) { useWallpaper(id); return true; } // the clock rises in, then it is saved
+  // A tab in the background draws nothing until it is looked at: switch the clock over right away.
+  stashClock();
+  p.wallpaper = id;
+  loadClock();
+  applyTypeStyle();
+  applyWallpaper();
+  return false;
+}
+function rollDaily() {
+  const today = dayKey();
+  let changed = false, savesItself = false;
+  for (const p of state.profiles) {
+    const next = dueWallpaper(p, today);
+    if (!next) continue;
+    p.daily.day = today;
+    changed = true;
+    if (next !== (p.wallpaper || 'builtin') && showDaily(p, next)) savesItself = true;
+  }
+  if (changed && !savesItself) save();
+}
+// Photos that aren't on this computer (a restored backup has none) leave the rotation.
+async function pruneDaily() {
+  let mine;
+  try { mine = new Set((await listWallpapers()).map((w) => w.id)); } catch { return; }
+  for (const p of state.profiles) {
+    if (!p.daily?.on) continue;
+    p.daily.ids = p.daily.ids.filter((id) => BUILTINS[id] || mine.has(id));
+    if (!p.daily.ids.length) p.daily.ids = ['builtin'];
+    if (!BUILTINS[p.wallpaper] && !mine.has(p.wallpaper)) {
+      p.wallpaper = nextInRotation(p.daily.ids, p.wallpaper);
+      if (p === profile()) loadClock();
+    }
+  }
+}
+
+// Which pictures are ticked: the one on screen, or with "Change every day" those in the rotation.
+function paintWallGrid() {
+  const p = profile(), daily = !!p.daily?.on, current = p.wallpaper || 'builtin';
+  const grid = $('#wallGrid');
+  grid.classList.toggle('daily', daily);
+  for (const b of grid.querySelectorAll('.wall-item[data-id]')) {
+    const id = b.dataset.id;
+    b.setAttribute('role', daily ? 'checkbox' : 'radio');
+    b.setAttribute('aria-checked', String(daily ? p.daily.ids.includes(id) : current === id));
+    b.classList.toggle('today', daily && current === id);
+    b.setAttribute('aria-label', b.title + (daily && current === id ? ', showing today' : ''));
+  }
+}
+function pickWallpaper(id) {
+  const p = profile();
+  if (!p.daily?.on) { useWallpaper(id); paintWallGrid(); return; }
+  const ids = p.daily.ids;
+  if (!ids.includes(id)) ids.push(id);
+  else if (ids.length > 1) {
+    const next = nextInRotation(ids, id);
+    ids.splice(ids.indexOf(id), 1);
+    if ((p.wallpaper || 'builtin') === id) { showDaily(p, next); paintWallGrid(); settingsUI.refresh(); if (!document.hidden) return; }
+  }
+  save();
+  settingsUI.refresh();
+}
+
 /* wallpaper settings */
 let thumbUrls = [];
 async function renderWallGrid() {
@@ -2240,23 +2327,29 @@ async function renderWallGrid() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'wall-item';
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id));
+    b.dataset.id = it.id;
     b.title = it.name;
     const im = document.createElement('img'); im.src = it.thumb; im.alt = '';
     const nm = document.createElement('span'); nm.className = 'wi-name'; nm.textContent = it.name;
-    b.append(im, nm);
+    const tick = document.createElement('span'); tick.className = 'wi-tick'; tick.setAttribute('aria-hidden', 'true');
+    const today = document.createElement('span'); today.className = 'wi-today'; today.textContent = 'Today'; today.setAttribute('aria-hidden', 'true');
+    b.append(im, nm, tick, today);
     if (it.mine) {
       const x = document.createElement('span');
       x.className = 'wi-x'; x.title = 'Delete';
       x.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
       x.addEventListener('click', async (e) => {
         e.stopPropagation();
-        if (!(await uiConfirm({ title: `Delete “${it.name}”?`, message: 'Modes using it switch back to Mountains.', confirmLabel: 'Delete wallpaper', danger: true }))) return;
+        if (!(await uiConfirm({ title: `Delete “${it.name}”?`, message: 'Modes using it switch to another wallpaper.', confirmLabel: 'Delete wallpaper', danger: true }))) return;
         await deleteWallpaper(it.id);
-        for (const p of state.profiles) if (p.wallpaper === it.id) {
+        for (const p of state.profiles) {
+          if (p.daily) {
+            p.daily.ids = p.daily.ids.filter((id) => id !== it.id);
+            if (!p.daily.ids.length) p.daily.ids = ['builtin'];
+          }
+          if (p.wallpaper !== it.id) continue;
           if (p.wallClocks) delete p.wallClocks[it.id];
-          p.wallpaper = 'builtin';
+          p.wallpaper = p.daily?.on ? p.daily.ids[0] : 'builtin';
         }
         loadClock();
         applyTypeStyle();
@@ -2265,10 +2358,7 @@ async function renderWallGrid() {
       });
       b.append(x);
     }
-    b.addEventListener('click', () => {
-      useWallpaper(it.id);
-      grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id && el === b)));
-    });
+    b.addEventListener('click', () => pickWallpaper(it.id));
     grid.append(b);
   }
   const add = document.createElement('button');
@@ -2278,10 +2368,11 @@ async function renderWallGrid() {
   add.title = 'Use a photo from your computer';
   add.addEventListener('click', () => wallFile.click());
   grid.append(add);
+  paintWallGrid();
 }
 
 // One file picker for "Add your own" that outlives grid redraws.
-const wallFile = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+const wallFile = Object.assign(document.createElement('input'), { type: 'file', id: 'wallFile', accept: 'image/*', hidden: true });
 document.body.append(wallFile);
 wallFile.addEventListener('change', async () => {
   const f = wallFile.files?.[0];
@@ -2292,6 +2383,8 @@ wallFile.addEventListener('change', async () => {
   try {
     const rec = await photoWallpaper(f);
     await putWallpaper(rec);
+    const p = profile();
+    if (p.daily?.on) { p.daily.ids.push(rec.id); p.daily.day = dayKey(); } // it shows today
     useWallpaper(rec.id);
   } catch {
     uiAlert({ title: 'Can’t use this image', message: 'Choose a JPG, PNG or WebP photo.' });
@@ -2901,7 +2994,8 @@ async function boot() {
   const got = await store.get('state');
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
-  if (state !== got.state || firstNotes) await store.set({ state });
+  if (state !== got.state || firstNotes || rolledDaily) await store.set({ state });
+  if (state.profiles.some((p) => p.daily?.on)) await pruneDaily();
   // Load every mode's icons before widgets draw, so app folders show real icons, not letters.
   await loadIcons(state.profiles.flatMap((p) => p.apps));
   document.body.dataset.mode = state.activeProfile;

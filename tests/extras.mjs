@@ -44,6 +44,49 @@ try {
   check('nothing spills out of any size', (await t.ev(spill)) === '[]', await t.ev(spill));
   await sleep(600); await t.shot('prayer');
 
+  /* ---------- daily wallpaper ---------- */
+  const st = () => t.ev("chrome.storage.local.get('state').then(({state})=>{const p=state.profiles.find((x)=>x.id===state.activeProfile);return {w:p.wallpaper,daily:p.daily||null,h24:state.settings.clock24,saved:p.wallClocks||{}};})");
+  const openWall = async () => { await t.ev("document.querySelector('#settingsBtn').click()"); await sleep(500); await t.ev("document.querySelector('.s-section[data-id=wallpaper]:not(.open) .s-head')?.click()"); await sleep(700); };
+  const tile = async (id) => { await t.ev(`document.querySelector('.wall-item[data-id="${id}"]').click()`); await sleep(1600); };
+  await openWall();
+  check('daily wallpaper is off until turned on', (await t.ev("document.querySelector('.daily-toggle').checked")) === false && !(await st()).daily);
+  await t.ev("document.querySelector('.daily-toggle').click()"); await sleep(400);
+  let s0 = await st();
+  check('turning it on ticks only the picture on screen', s0.daily.on && s0.daily.ids.join() === s0.w && (await t.ev("document.querySelectorAll('.wall-item[aria-checked=true]').length")) === 1, JSON.stringify(s0.daily));
+  await tile(s0.w);
+  check('the last ticked picture stays ticked', (await st()).daily.ids.length === 1);
+  await tile('city');
+  s0 = await st();
+  check('ticking adds to the rotation and keeps today', s0.daily.ids.includes('city') && s0.w !== 'city', JSON.stringify(s0));
+  // Give each picture its own clock, then move to the next day.
+  const first = s0.w;
+  await t.ev(`chrome.storage.local.get('state').then(({state})=>{const p=state.profiles.find((x)=>x.id===state.activeProfile);p.wallClocks={...p.wallClocks,[p.wallpaper]:{...p.wallClocks?.[p.wallpaper],top:9,clock24:false},city:{top:21,clock24:true}};state.settings.clock24=false;p.daily.day='2000-01-01';return chrome.storage.local.set({state});})`);
+  await t.close(); t = await b.open(); await sleep(800);
+  const s1 = await st();
+  check('a new day shows the next one, with its own clock', s1.w === 'city' && s1.saved.city.top === 21 && s1.h24 === true, JSON.stringify(s1));
+  check('the picture before keeps its clock', s1.saved[first].top === 9 && s1.saved[first].clock24 === false, JSON.stringify(s1.saved));
+  check('the picture really is on screen', /wallpaper-city/.test(await t.ev("document.querySelector('#wallBg').src")));
+  await openWall(); await tile('city');
+  const s2 = await st();
+  check('unticking today’s picture moves on at once', s2.w === first && s2.daily.ids.join() === first && s2.h24 === false && s2.saved.city.top === 21, JSON.stringify(s2));
+  // Your own photo can be added and joins the rotation.
+  await t.ev(`new Promise((done)=>{const c=new OffscreenCanvas(320,200),g=c.getContext('2d');g.fillStyle='#345';g.fillRect(0,0,320,200);c.convertToBlob().then((blob)=>{const i=document.querySelector('#wallFile'),dt=new DataTransfer();dt.items.add(new File([blob],'My beach.png',{type:'image/png'}));i.files=dt.files;i.dispatchEvent(new Event('change'));setTimeout(done,2200);});})`);
+  const s3 = await st();
+  check('your own photo joins the rotation and shows', /^wp_/.test(s3.w) && s3.daily.ids.includes(s3.w) && s3.daily.ids.length === 2, JSON.stringify(s3.daily));
+  await t.shot('daily-settings');
+  await t.ev("document.querySelector('.daily-toggle').click()"); await sleep(500);
+  const s4 = await st();
+  check('turning it off keeps the picture and remembers the ticks', !s4.daily.on && s4.w === s3.w && s4.daily.ids.length === 2, JSON.stringify(s4));
+
+  // A tab left open past midnight.
+  const late = new Date(); late.setHours(23, 59, 55, 0);
+  await t.ev(`chrome.storage.local.get('state').then(({state})=>{const p=state.profiles.find((x)=>x.id===state.activeProfile);const n=new Date(${+late});p.wallpaper='builtin';p.daily={on:true,ids:['builtin','concrete'],day:n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};p.wallClocks.concrete={top:17};return chrome.storage.local.set({state});})`);
+  await t.close(); t = await b.open(+late);
+  await sleep(6000);
+  const s5 = await st();
+  check('past midnight an open tab moves on by itself', s5.w === 'concrete' && s5.saved.concrete.top === 17 && s5.saved.builtin.top === 9, JSON.stringify(s5));
+  await t.ev("chrome.storage.local.get('state').then(({state})=>{for(const p of state.profiles)delete p.daily;return chrome.storage.local.set({state});})");
+
   check('no script errors', b.errors.length === 0, b.errors.slice(0, 3).join(' // '));
 } catch (e) { check('test run', false, e.stack); }
 clearTimeout(guard); await b?.quit(); process.exit(bad ? 1 : 0);

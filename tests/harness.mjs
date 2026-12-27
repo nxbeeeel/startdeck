@@ -22,11 +22,12 @@ async function chrome(extDir) {
   });
   const send = (method, params = {}, sessionId) => new Promise((a, b) => { wait.set(++id, [a, b]); c.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0'); });
   const { id: ext } = await send('Extensions.loadUnpacked', { path: extDir });
-  const open = async () => {
+  const open = async (fake) => { // fake: start the page's clock at this time (ms)
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId);
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId);
+    if (fake) await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const R=Date,off=${fake}-R.now();globalThis.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}}` }, sessionId);
     await send('Page.navigate', { url: `chrome-extension://${ext}/newtab.html` }, sessionId); await sleep(3000);
     const ev = async (e, userGesture = false) => {
       const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true, userGesture }, sessionId);
