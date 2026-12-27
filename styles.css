@@ -2965,6 +2965,12 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .size-4x4 .pt { --u: min(100cqw / 382, 100cqh / 382); padding-inline: calc(var(--u) * 19); }
 .pt-head { display: flex; flex-direction: column; min-width: 0; }
 .pt-title { font-size: calc(var(--u) * 17); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-name { display: flex; align-items: baseline; gap: calc(var(--u) * 7); min-width: 0; }
+.pt-name .pt-title { min-width: 0; }
+.pt-from { flex: none; font-size: max(8px, calc(var(--u) * 8.5)); font-weight: 600; color: var(--pt-muted); white-space: nowrap; }
+/* The narrow sizes keep it in the top corner, away from the prayer name. */
+.pt-2x2 .pt-from, .pt-2x4 .pt-from { margin-left: auto; }
+.wcn-actions .pt-from { font-size: 11px; color: rgba(255,255,255,.45); }
 .pt-meta { margin: calc(var(--u) * 3) 0 0; font-size: max(9px, calc(var(--u) * 11)); font-weight: 600; line-height: 1.35; color: var(--pt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-meta em { font-style: normal; color: var(--pt-em); }
 .pt-meta.pt-error { white-space: normal; }

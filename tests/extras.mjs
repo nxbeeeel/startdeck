@@ -39,6 +39,7 @@ try {
   const large = await t.ev(textOf('p2'));
   check('large: Sunrise, method, Hanafi', /Sunrise/.test(large) && /Muslim World League, Hanafi Asr/.test(large), large);
   check('small: next prayer and countdown', /in \d/.test(await t.ev(textOf('p3'))) && /Kochi/.test(await t.ev(textOf('p3'))), await t.ev(textOf('p3')));
+  check('every size says From deen.in', await t.ev("[...document.querySelectorAll('.type-prayer .pt')].length === 4 && [...document.querySelectorAll('.type-prayer .pt')].every((e)=>e.innerText.includes('From deen.in'))"));
   const spill = "JSON.stringify([...document.querySelectorAll('.type-prayer .pt')].filter((e)=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map((e)=>[e.className,e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]))";
   check('nothing spills out of any size', (await t.ev(spill)) === '[]', await t.ev(spill));
   await sleep(600); await t.shot('prayer');

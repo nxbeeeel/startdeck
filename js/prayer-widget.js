@@ -112,6 +112,13 @@ function clockInto(node, text, estimated) {
   return node;
 }
 
+// The title, with the small "From deen.in" note beside it: the times come from deen.in's library.
+function titleRow(text) {
+  const row = el('div', 'pt-name');
+  row.append(el('span', 'pt-title', text), el('span', 'pt-from', 'From deen.in'));
+  return row;
+}
+
 // The line with a dot for each prayer and the red "now" dot.
 function line(marks, at) {
   const t = el('div', 'pt-track');
@@ -135,7 +142,7 @@ function mount(body, w, api) {
       b.addEventListener('click', () => api.connect());
       const t = line(['', '', '', '', ''], null);
       t.querySelector('u').remove();
-      card.append(el('span', 'pt-title', 'Prayer times'), el('span', 'pt-meta', 'Today’s times for your city'), t, b);
+      card.append(titleRow('Prayer times'), el('span', 'pt-meta', 'Today’s times for your city'), t, b);
       body.replaceChildren(card);
       return;
     }
@@ -144,7 +151,7 @@ function mount(body, w, api) {
     try { v = view(d, now); } catch (e) {
       note('prayer times', e);
       const card = el('div', 'pt pt-empty');
-      card.append(el('span', 'pt-title', 'Prayer times'), el('p', 'pt-meta pt-error', 'Times could not be worked out. Check the place in Settings.'));
+      card.append(titleRow('Prayer times'), el('p', 'pt-meta pt-error', 'Times could not be worked out. Check the place in Settings.'));
       body.replaceChildren(card);
       return;
     }
@@ -162,7 +169,7 @@ function mount(body, w, api) {
     if (next) meta.append(el('em', '', countdown), ', ');
     meta.append(d.place.name);
     meta.title = d.place.name;
-    head.append(el('span', 'pt-title', next ? next.name : 'Next time not worked out'), meta);
+    head.append(titleRow(next ? next.name : 'Next time not worked out'), meta);
 
     const big = el('strong', 'pt-big');
     if (next) clockInto(big, time(next.at), next.estimated);
@@ -343,7 +350,7 @@ const connect = {
     }
 
     const actions = el('div', 'wcn-actions');
-    actions.append(el('span'), button('btn ghost', 'Cancel', close), save);
+    actions.append(el('span', 'pt-from', 'From deen.in'), button('btn ghost', 'Cancel', close), save);
     const form = el('div', 'pt-form');
     const scroll = el('div', 'pt-scroll');
     scroll.append(search, results, here, status, chosen,
@@ -362,7 +369,7 @@ const connect = {
 export const prayerWidgets = {
   prayer: {
     name: 'Prayer times',
-    description: 'Today’s prayer times for your city, worked out on this computer.',
+    description: 'Today’s prayer times for your city, worked out on this computer. From deen.in.',
     icon: ICON,
     theme: {}, // its own look ("Default"): a white card, like the world clock
     size: '4x2',
