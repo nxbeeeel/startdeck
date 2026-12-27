@@ -14,6 +14,7 @@ import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { withoutPrivate, backupText } from './backup.js';
 import * as autoBackup from './auto-backup.js';
+import * as release from './release-check.js';
 import { dayKey, nextInRotation, cleanDaily, dueWallpaper, setDaily } from './daily-wallpaper.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import * as access from './access.js';
@@ -1771,11 +1772,16 @@ const SETTINGS = [
     summary: () => `Startdeck ${appVersion}`,
     items: [
       {
-        type: 'buttons', label: 'Updates', hint: () => (updateReady ? `Startdeck ${updateReady} is ready` : 'Chrome updates Startdeck by itself'),
+        type: 'buttons', label: 'Updates',
+        hint: () => {
+          if (folderInstall) return newRelease ? `Startdeck ${newRelease} is on GitHub` : 'This copy is from GitHub. Startdeck checks there for a new version once a day';
+          return updateReady ? `Startdeck ${updateReady} is ready` : 'Chrome updates Startdeck by itself';
+        },
         buttons: [
           { label: 'Check now', onClick: async () => {
+            if (folderInstall) return checkGitHubNow();
             let r = null;
-            try { r = await chrome.runtime.requestUpdateCheck(); } catch { /* loaded from a folder, or a preview */ }
+            try { r = await chrome.runtime.requestUpdateCheck(); } catch { /* a preview */ }
             if (r?.status === 'update_available') { updateReady = r.version || updateReady; showUpdate(); }
             else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Startdeck ${appVersion}` : 'Chrome checks for new versions by itself every few hours.' });
           } },
@@ -2874,6 +2880,7 @@ async function addGoogleFolder() {
 
 /* ---------- small cards, bottom left: updates and website access ---------- */
 let appVersion = '', updateReady = '';
+let folderInstall = false, newRelease = ''; // GitHub copies only (js/release-check.js)
 try { appVersion = chrome.runtime.getManifest().version; } catch { appVersion = 'preview'; }
 const X_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
 function hideCard(id) {
@@ -2934,6 +2941,35 @@ async function readUpdates() {
     }
   }
   if (got['upd:ready'] && got['upd:ready'] !== appVersion) { updateReady = got['upd:ready']; showUpdate(); }
+}
+
+// A copy from GitHub is not updated by Chrome: say when there is a newer one and how to swap the files.
+const openRelease = () => window.open(release.RELEASE_PAGE, '_blank', 'noopener');
+function showRelease() {
+  const version = newRelease;
+  showCard('ghNote', {
+    kicker: 'New version', title: `Startdeck ${version}`, text: release.STEPS,
+    buttons: [
+      { label: 'Download', primary: true, onClick: openRelease },
+      { label: 'Skip this version', onClick: () => { release.skipVersion(version); hideCard('ghNote'); } },
+    ],
+    onClose: () => release.skipVersion(version),
+  });
+}
+async function readRelease() {
+  if (!folderInstall) return;
+  const r = await release.checkRelease(appVersion);
+  newRelease = r.version;
+  if (r.version && !r.skipped) showRelease();
+  if (sdlg.open) settingsUI.refresh();
+}
+async function checkGitHubNow() {
+  const r = await release.checkRelease(appVersion, { force: true });
+  newRelease = r.version;
+  settingsUI.refresh();
+  if (!r.ok) return uiAlert({ title: 'Couldn’t check right now', message: 'Check your connection and try again.' });
+  if (!r.version) return uiAlert({ title: 'You have the latest version', message: `Startdeck ${appVersion}` });
+  if (await uiConfirm({ title: `Startdeck ${r.version} is available`, message: release.STEPS, confirmLabel: 'Download', cancelLabel: 'Later' })) openRelease();
 }
 
 // A widget on screen needs a website you haven't allowed yet.
@@ -3002,6 +3038,7 @@ async function boot() {
   await loadIcons(state.profiles.flatMap((p) => p.apps));
   document.body.dataset.mode = state.activeProfile;
   await readWatchAllowed();
+  folderInstall = await release.folderCopy();
   applyTypeStyle();
   initSettings();
   applyWallpaper();
@@ -3019,6 +3056,7 @@ async function boot() {
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
   setTimeout(() => readUpdates(), 900); // after the page has settled
+  setTimeout(() => readRelease(), 1200);
   autoBackup.initBackups();
 
   setTimeout(() => { booted = true; }, 600);

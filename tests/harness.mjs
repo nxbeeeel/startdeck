@@ -27,6 +27,9 @@ async function chrome(extDir) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId);
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId);
+    // No test asks GitHub for real: the release check gets whatever the test put in localStorage.testRelease
+    // ({ tag } or { status }), and behaves as offline otherwise. Every ask is counted.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const real=fetch.bind(globalThis);globalThis.fetch=(u,o)=>{if(!String(u?.url||u).startsWith('https://api.github.com/repos/nxbeeeel/startdeck/'))return real(u,o);localStorage.testAsks=+(localStorage.testAsks||0)+1;localStorage.testSent=JSON.stringify([String(u),o]);const f=JSON.parse(localStorage.testRelease||'null');return f?Promise.resolve(new Response(JSON.stringify({tag_name:f.tag}),{status:f.status||200})):Promise.reject(new TypeError('Failed to fetch'));};}` }, sessionId);
     if (fake) await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const R=Date,off=${fake}-R.now();globalThis.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}}` }, sessionId);
     await send('Page.navigate', { url: `chrome-extension://${ext}/newtab.html` }, sessionId); await sleep(3000);
     const ev = async (e, userGesture = false) => {
