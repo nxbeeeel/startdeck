@@ -3219,3 +3219,9 @@ dialog.settings .s-custom:has(.desk-style) { display: block !important; }
 .widget .hb-fab { position: absolute; right: 10px; top: 10px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: rgba(127,127,127,.22); font-size: 17px; line-height: 1; opacity: 0; }
 .widget:hover .hb-fab, .hb-fab:focus-visible, .widget:has(.hb-empty:not([hidden])) .hb-fab { opacity: 1; }
 .widget .hb-fab[hidden] { display: none; }
+
+/* Very small windows: names and the method line matter more than the extras. */
+.type-habits .hb-scroll { container-type: inline-size; }
+@container (max-width: 120px) { .hb-streak, .hb-del { display: none; } .hb-item { padding-right: 0; margin-inline: -7px; } .hb-today { gap: 4px; } .hb-check { width: 12px; height: 12px; } .hb-name { font-size: 10.5px; } }
+.type-prayer .w-body { container-name: prayer; }
+@container prayer (max-height: 130px) { .pt-2x2:has(.pt-jam-next) > .pt-ticks, .pt-2x2:has(.pt-jam-next) > .pt-track { display: none; } .pt-2x2:has(.pt-jam-next) > .pt-jam-next { margin-bottom: auto; } }
