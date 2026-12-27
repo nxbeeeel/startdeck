@@ -16,12 +16,9 @@ const app = (name, host = name.toLowerCase().replace(/ /g, '')) => ({ name, url:
 const apps = ['Netflix', 'YouTube', 'Gmail', 'Prime Video', 'WhatsApp', 'Spotify', 'Maps', 'Cars'].map((n) => app(n));
 const found = (q) => apps.map((a) => [a.name, score(a, q)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
 for (const [q, want] of [['netfilx', 'Netflix'], ['youtbe', 'YouTube'], ['gmial', 'Gmail'], ['spotfy', 'Spotify'], ['whatsap', 'WhatsApp'], ['primevideo', 'Prime Video'], ['primm', 'Prime Video'], ['wahtsapp', 'WhatsApp']]) check(`"${q}" finds ${want}`, found(q)[0] === want, found(q).join());
-check('short words are never guessed', !typoScore('Maps', 'mpa').s && !typoScore('Cars', 'cat').s);
+check('short words are never guessed', !typoScore('Maps', 'mpa') && !typoScore('Cars', 'cat'));
 check('unrelated words find nothing', !found('weather tomorrow').length && !found('recipes').length, found('recipes').join());
 check('exact, then prefix, stay above a guess', score(app('Maps'), 'maps') === 100 && score(app('Mapsy'), 'maps') > score(app('Mops'), 'maps') && score(app('Mops'), 'maps') < 30);
-for (const [name, q] of [['Netflix', 'netfilx'], ['Gmail', 'gmial'], ['Spotify', 'spotfy']]) check(`Enter opens ${name} for "${q}"`, typoScore(name, q).sure);
-for (const [name, q] of [['Gmail', 'email'], ['Cars', 'card'], ['Maps', 'mapa']]) check(`Enter still searches for "${q}" near ${name}`, !typoScore(name, q).sure);
-
 /* ---------- habits ---------- */
 const now = new Date(2026, 2, 30, 9); // the morning after the UK clocks change
 const d = (n) => dayKey(new Date(2026, 2, 30 - n, 12));
@@ -82,12 +79,15 @@ try {
   await t.ev("chrome.storage.local.get('state').then(({state})=>{const a=state.profiles.find(p=>p.id===state.activeProfile).apps;a.length=0;a.push({id:'a1',name:'Netflix',url:'https://www.netflix.com/'},{id:'a2',name:'Gmail',url:'https://mail.google.com/'});return chrome.storage.local.set({state});})");
   await t.close(); t = await b.open(); await spy();
   await type('netfilx'); await sleep(500);
-  check('a slip shows the app, ready for Enter', /open Netflix/.test(await hint()), await hint());
+  check('a slip shows the app, and Tab is offered', /^Press Enter to search.*Tab for Netflix/.test(await hint()), await hint());
   await t.shot('search-typo');
-  await type('email'); await sleep(500);
-  check('a doubtful one is shown but Enter searches', (await t.ev("document.querySelector('.sr-apps').textContent")) === 'Gmail' && /^Press Enter to search/.test(await hint()), await hint());
-  await key('Enter'); await sleep(400);
-  check('and it does search', (await t.ev('window.searched.join()')) === 'email');
+  await key('Tab'); await sleep(300);
+  check('Tab picks it for Enter', /open Netflix/.test(await hint()), await hint());
+  await type('switch');
+  await t.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles.find(p=>p.id===state.activeProfile).apps.push({id:'a3',name:'Twitch',url:'https://www.twitch.tv/'});return chrome.storage.local.set({state});})");
+  await t.close(); t = await b.open(); await spy();
+  for (const word of ['switch', 'email']) { await type(word); await sleep(400); await key('Enter'); await sleep(400); }
+  check('Enter searches a real word that is near an app name', (await t.ev('window.searched.join()')) === 'switch,email', await t.ev('window.searched.join()'));
 
   /* habits */
   await reload([W('h1', 'habits', { habits: [] }, '4x2', 0)]);
