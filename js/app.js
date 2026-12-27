@@ -1833,6 +1833,8 @@ async function resetEverything() {
   clearTimeout(saveTimer);
   selfWrite = true;
   await store.clear();
+  // A few small things live outside Chrome's storage (quote turns, the GitHub cache).
+  try { localStorage.clear(); } catch { /* storage unavailable */ }
   await clearWallpapers().catch(() => {});
   await removeEngine().catch(() => {});
   location.reload();

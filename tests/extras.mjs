@@ -131,6 +131,15 @@ try {
   check('quotes: kept in backups', await t.ev("import(chrome.runtime.getURL('js/backup.js')).then((m)=>m.backupText()).then((s)=>s.includes('Keep going.'))"));
   await t.shot('quotes');
 
+  /* ---------- start over ---------- */
+  await reload([W('q0', 'quotes', { quotes: ['Alpha', 'Beta'], every: 'tab' }, '4x2')]);
+  const turns = () => t.ev("Object.keys(localStorage).filter((k)=>k.startsWith('quoteTurn:')).length");
+  check('start over: a quote turn is saved first', (await turns()) > 0);
+  await t.ev(`(async()=>{const wait=()=>new Promise((r)=>setTimeout(r,600));document.querySelector('#settingsBtn').click();await wait();const reset=()=>[...document.querySelectorAll('#settingsBody button')].find((e)=>e.textContent.trim()==='Reset everything');if(!reset()){[...document.querySelectorAll('#settingsDialog label, #settingsDialog button')].find((e)=>/Advanced/.test(e.textContent))?.click();await wait();}reset().click();await wait();[...document.querySelectorAll('button')].filter((e)=>e.textContent.trim()==='Reset everything').pop().click();})()`, true).catch(() => {});
+  await sleep(3000);
+  await t.close(); t = await b.open();
+  check('start over: quote turns are cleared', (await turns()) === 0);
+
   check('no script errors', b.errors.length === 0, b.errors.slice(0, 3).join(' // '));
 } catch (e) { check('test run', false, e.stack); }
 clearTimeout(guard); await b?.quit(); process.exit(bad ? 1 : 0);
