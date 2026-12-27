@@ -2,7 +2,7 @@
 import './node-shim.mjs';
 import assert from 'node:assert/strict';
 import { calculatePrayerTimes } from '../vendor/prayer-times-kit/prayer-times-kit.js';
-import { METHODS, MADHABS, hiddenNote, timesFor, nextPrayer, until, dayAt, view, choices, isReady, prayerWidgets, highLatitudeNote } from '../js/prayer-widget.js';
+import { METHODS, MADHABS, hiddenNote, timesFor, nextPrayer, until, dayAt, view, inRamadan, ramadanTiming, ramadanChoice, methodLabel, choices, isReady, prayerWidgets, highLatitudeNote } from '../js/prayer-widget.js';
 
 const places = {
   Edinburgh: { name: 'Edinburgh', lat: 55.9533, lon: -3.1883, tz: 'Europe/London' },
@@ -38,7 +38,7 @@ check('after Isha the next prayer is tomorrow’s Fajr', () => {
 check('the day is the place’s day, not this computer’s', () => assert.equal(dayAt(new Date(Date.UTC(2026, 11, 21, 20)), 'Asia/Kolkata').getDate(), 22));
 check('unverified presets are not offered', () => { for (const m of ['France15', 'France18', 'Oman', 'UAE', 'Custom']) assert.ok(!METHODS.some(([id]) => id === m), m); });
 const GONE = ['Dubai', 'Turkey', 'JAKIM', 'Kementerian', 'Algeria', 'Tunisia', 'Morocco', 'Jordan', 'Qatar'];
-check('the offered methods are exactly the confirmed ones', () => assert.deepEqual(METHODS.map(([id]) => id), ['MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'UmmAlQuraRamadan', 'NorthAmerica', 'Kuwait', 'MoonsightingCommittee', 'Singapore', 'Russia', 'Gulf', 'UOIF', 'Tehran', 'ShiaIthnaAshari']));
+check('the offered methods are exactly the confirmed ones', () => assert.deepEqual(METHODS.map(([id]) => id), ['MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'NorthAmerica', 'Kuwait', 'MoonsightingCommittee', 'Singapore', 'Russia', 'Gulf', 'UOIF', 'Tehran', 'ShiaIthnaAshari']));
 check('a saved hidden method gives no times, is not replaced and says why', () => {
   for (const method of [...GONE, 'France15', 'Custom']) {
     const d = { place: places.Kochi, method, madhab: 'hanafi', adj: { asr: 2 } };
@@ -105,4 +105,93 @@ check('the high latitude note names the rule the library marks its estimates wit
   assert.match(highLatitudeNote(null, 'Karachi'), /set by your city/);
 });
 check('1.3.0 values on a widget never set up do not count', () => assert.deepEqual(choices({ method: 'MuslimWorldLeague', madhab: 'shafi', adj: {} }), { method: null, madhab: null }));
+
+// Ramadan 1448 by the Umm al-Qura calendar: 8 February to 8 March 2027. Riyadh, UTC+3.
+const riyadh = { name: 'Riyadh', lat: 24.7136, lon: 46.6753, tz: 'Asia/Riyadh' };
+const uq = { place: riyadh, method: 'UmmAlQura', madhab: 'shafi', adj: {} };
+const at = (iso, time = '12:00') => new Date(`${iso}T${time}:00+03:00`);
+const gap = (d, now, plus = 0) => { const t = timesFor(d, now, plus); return Math.round((t.isha - t.maghrib) / 60000); };
+const without = (fake, fn) => { const real = Intl.DateTimeFormat; Intl.DateTimeFormat = fake(real); try { fn(); } finally { Intl.DateTimeFormat = real; } };
+check('the calendar knows the first and last day of Ramadan', () => {
+  for (const [iso, want] of [['2027-02-07', false], ['2027-02-08', true], ['2027-03-08', true], ['2027-03-09', false], ['2026-12-27', false]]) assert.equal(inRamadan(dayAt(at(iso), riyadh.tz)), want, iso);
+});
+check('Isha is 90 minutes before, 120 during and 90 after Ramadan', () => {
+  assert.equal(gap(uq, at('2027-01-15')), 90);
+  assert.equal(gap(uq, at('2027-02-07')), 90);
+  assert.equal(gap(uq, at('2027-02-08')), 120);
+  assert.equal(gap(uq, at('2027-03-08')), 120);
+  assert.equal(gap(uq, at('2027-03-09')), 90);
+});
+check('a saved Ramadan switch is automatic now, and a saved plain one gets Ramadan', () => {
+  const old = { ...uq, method: 'UmmAlQuraRamadan' };
+  assert.deepEqual(choices(old), { method: 'UmmAlQura', madhab: 'shafi' });
+  assert.equal(hiddenNote(old), '');
+  assert.equal(gap(old, at('2027-01-15')), 90);
+  assert.equal(gap(old, at('2027-03-20')), 90);
+  assert.equal(gap(old, at('2027-02-20')), 120);
+  assert.equal(methodLabel(old, at('2027-03-20')), 'Calculated: Umm al-Qura');
+});
+check('each day is worked out on its own, across both ends', () => {
+  assert.equal(gap(uq, at('2027-02-07'), 0), 90); assert.equal(gap(uq, at('2027-02-07'), 1), 120);
+  assert.equal(gap(uq, at('2027-03-08'), 0), 120); assert.equal(gap(uq, at('2027-03-08'), 1), 90);
+  for (const [now, next] of [['2027-02-07', '2027-02-08'], ['2027-03-08', '2027-03-09']]) {
+    const v = view(uq, at(now, '23:00'));
+    assert.equal(v.next.key, 'fajr'); assert.equal(v.plus, 1);
+    assert.equal(v.next.at.getTime(), timesFor(uq, at(next)).fajr.getTime());
+    assert.equal(Math.round((v.day.isha - v.day.maghrib) / 60000), next === '2027-02-08' ? 120 : 90);
+  }
+});
+check('the next prayer is Isha at the right time on either side', () => {
+  assert.equal(nextPrayer(uq, at('2027-02-07', '19:00')).at.getTime(), timesFor(uq, at('2027-02-07')).isha.getTime());
+  const x = nextPrayer(uq, at('2027-02-08', '19:30'));
+  assert.equal(x.key, 'isha'); assert.equal(Math.round((x.at - timesFor(uq, at('2027-02-08')).maghrib) / 60000), 120);
+});
+check('the day changes at the place’s midnight', () => {
+  assert.equal(gap(uq, new Date('2027-02-07T20:59Z')), 90);
+  assert.equal(gap(uq, new Date('2027-02-07T21:01Z')), 120);
+});
+check('a change by hand lasts for its one date only', () => {
+  const early = { ...uq, ramadan: { day: '2027-02-07', on: true } };
+  assert.equal(gap(early, at('2027-02-07')), 120);
+  assert.equal(gap(early, at('2027-02-07'), -1), 90);
+  assert.equal(gap(early, at('2027-02-09')), 120);
+  const eid = { ...uq, ramadan: { day: '2027-03-08', on: false } };
+  assert.equal(gap(eid, at('2027-03-08')), 90);
+  assert.equal(gap(eid, at('2027-03-07')), 120);
+  for (const later of ['2027-05-01', '2028-01-01']) assert.equal(gap(early, at(later)), 90, later);
+  assert.equal(ramadanTiming(early, dayAt(at('2027-05-01'), riyadh.tz)), false);
+});
+check('the change is offered only around the start and end', () => {
+  for (const [iso, offer] of [['2027-02-06', false], ['2027-02-07', true], ['2027-02-08', true], ['2027-02-09', false], ['2027-02-20', false], ['2027-03-08', true], ['2027-03-09', true], ['2027-03-10', false]]) assert.equal(ramadanChoice(uq, at(iso)).offer, offer, iso);
+});
+check('no Umm al-Qura calendar: normal timing, never Ramadan, and the change is offered', () => {
+  const none = [
+    () => function () { throw new RangeError('no calendar'); },
+    (Real) => function (locale, o) { return new Real(String(locale).replace('-u-ca-islamic-umalqura', ''), o); }, // answers in another calendar
+  ];
+  for (const fake of none) without((Real) => {
+    const F = fake(Real);
+    return function (locale, o) { return String(locale).includes('umalqura') ? F(locale, o) : new Real(locale, o); };
+  }, () => {
+    assert.equal(inRamadan(dayAt(at('2027-02-20'), riyadh.tz)), null);
+    assert.equal(gap(uq, at('2027-02-20')), 90);
+    assert.deepEqual(ramadanChoice(uq, at('2027-06-01')), { day: '2027-06-01', calendar: null, on: false, offer: true });
+    assert.equal(gap({ ...uq, ramadan: { day: '2027-02-20', on: true } }, at('2027-02-20')), 120);
+  });
+});
+check('the card label says calculated and names the method', () => {
+  const now = at('2027-01-15');
+  for (const [method] of METHODS) {
+    const text = methodLabel({ ...uq, method }, now);
+    assert.match(text, /^Calculated: \S/, method);
+    assert.ok(text.length <= 32, text);
+  }
+  assert.equal(methodLabel({ ...uq, method: 'MoonsightingCommittee' }, now), 'Calculated: Moonsighting');
+  assert.equal(methodLabel({ ...uq, method: 'MuslimWorldLeague' }, now), 'Calculated: Muslim World League');
+  assert.equal(methodLabel(uq, now), 'Calculated: Umm al-Qura');
+  assert.equal(methodLabel(uq, at('2027-02-20')), 'Calculated: Umm al-Qura, Ramadan');
+  assert.equal(methodLabel(uq, at('2027-02-07', '23:00'), 1), 'Calculated: Umm al-Qura, Ramadan');
+  assert.equal(methodLabel({ ...uq, method: 'Karachi' }, at('2027-02-20')), 'Calculated: Karachi');
+  assert.equal(methodLabel({ ...uq, method: 'Dubai' }, now), '');
+});
 process.exit(n ? 1 : 0);

@@ -3011,11 +3011,15 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .pt-empty .pt-gone { margin-bottom: auto; padding-bottom: calc(var(--u) * 6); }
 .pt-big { font-size: calc(var(--u) * 40); font-weight: 700; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
 .pt-big small { font-size: .42em; letter-spacing: 0; color: var(--pt-muted); margin-inline: .12em; }
-.pt-2x2 .pt-big { margin: auto 0 calc(var(--u) * 16); }
-.pt-2x4 .pt-big { font-size: calc(var(--u) * 42); margin: calc(var(--u) * 16) 0 calc(var(--u) * 14); }
+.pt.pt-2x2 { padding-top: calc(var(--u) * 12); padding-bottom: calc(var(--u) * 6); }
+.pt-2x2 > .pt-ticks { margin-top: calc(var(--u) * 6); }
+.pt-2x2 > .pt-method { margin-top: calc(var(--u) * 4); }
+.pt-2x2 .pt-big { margin: auto 0 calc(var(--u) * 4); font-size: calc(var(--u) * 36); }
+.pt-2x2 .pt-meta { margin-top: calc(var(--u) * 1); }
+.pt-2x4 .pt-big { font-size: calc(var(--u) * 42); margin: calc(var(--u) * 12) 0 calc(var(--u) * 9); }
 .pt-est { flex: none; font-size: max(9px, calc(var(--u) * 10)); line-height: 1.2; font-weight: 600; white-space: nowrap; }
 .pt-2x2 .pt-big:has(+ .pt-est) { margin-bottom: calc(var(--u) * 3); }
-.pt-2x2 .pt-est { margin-bottom: calc(var(--u) * 7); }
+.pt-2x2 .pt-est { margin-bottom: calc(var(--u) * 4); }
 .pt-4x2 .pt-est { margin-top: calc(var(--u) * 5); }
 .pt-4x2:has(.pt-est) .pt-cols { margin-top: calc(var(--u) * 10); }
 .pt-top { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 12); }
@@ -3051,13 +3055,15 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .pt-row.on { flex: 1.6; }
 .pt-row.on .pt-line { font-size: calc(var(--u) * 14.5); }
 .pt-4x4 .pt-row.on .pt-line { font-size: calc(var(--u) * 16); }
-.pt-row.on .pt-track { margin: calc(var(--u) * 9) 5px 1px 0; }
+.pt-row.on .pt-track { margin: calc(var(--u) * 5) 5px 1px 0; }
 .pt-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: calc(var(--u) * 8); font-size: max(9px, calc(var(--u) * 10)); font-weight: 600; color: var(--pt-muted); white-space: nowrap; }
-.pt-foot span { overflow: hidden; text-overflow: ellipsis; }
+.pt-foot span { min-width: 0; overflow-wrap: anywhere; }
 .pt-foot span + span { flex: none; }
 .pt-foot .pt-warn { color: var(--pt-text); }
-/* The narrow tall card: the method keeps its own line, so it is never cut off by a note. */
-.pt-2x4 .pt-foot { flex-wrap: wrap; row-gap: 1px; white-space: normal; line-height: 1.35; }
+/* The tall cards: the method keeps all its words, and a note drops to its own line when both do not fit. */
+.pt-2x4 .pt-foot, .pt-4x4 .pt-foot { flex-wrap: wrap; row-gap: 1px; white-space: normal; line-height: 1.35; }
+/* The small and wide cards: "Calculated" and the method, always on show. */
+.pt-2x2 > .pt-method, .pt-4x2 > .pt-method { flex: none; margin-top: calc(var(--u) * 6); font-size: max(8px, calc(var(--u) * 8.5)); font-weight: 600; line-height: 1.25; color: var(--pt-muted); text-align: center; overflow-wrap: anywhere; }
 
 .pt-empty .pt-title { font-size: calc(var(--u) * 18); }
 .pt-empty .pt-meta { white-space: normal; }
@@ -3087,6 +3093,9 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .pt-seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.08); }
 .menu .pt-seg button { flex: 1; width: auto; padding: 7px; border-radius: 999px; text-align: center; font-size: 12px; white-space: nowrap; }
 .menu .pt-seg button:first-child { flex: 2; }
+.menu .pt-seg.pt-even button { flex: 1; }
+.pt-ramadan { display: flex; flex-direction: column; gap: 9px; }
+.pt-ramadan[hidden] { display: none; }
 .menu .pt-seg button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
 .pt-step { display: flex; align-items: center; min-height: 35px; border-top: 1px solid rgba(255,255,255,.09); font-size: 13px; }
 .pt-step span { flex: 1; font-weight: 600; }

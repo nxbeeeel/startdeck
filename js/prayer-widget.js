@@ -19,8 +19,8 @@ export const METHODS = [
   ['MuslimWorldLeague', 'Muslim World League', ''], // adhan
   ['Egyptian', 'Egyptian', ''], // adhan
   ['Karachi', 'Karachi (South Asia)', ''], // adhan
-  ['UmmAlQura', 'Umm al-Qura (Saudi Arabia)', 'Choose the Ramadan version during Ramadan.'], // adhan, pray
-  ['UmmAlQuraRamadan', 'Umm al-Qura, Ramadan', ''], // pray (120 minutes)
+  // Isha is 90 minutes after Maghrib, and 120 in Ramadan (pray), which is picked for each day by itself.
+  ['UmmAlQura', 'Umm al-Qura (Saudi Arabia)', 'Ramadan timing (Isha 120 minutes after Maghrib, not 90) is automatic, by the Umm al-Qura calendar. The announced start or end may differ by a day.'], // adhan, pray
   ['NorthAmerica', 'North America (ISNA)', ''], // adhan
   ['Kuwait', 'Kuwait', ''], // adhan, aladhan
   ['MoonsightingCommittee', 'Moonsighting Committee', ''], // moon, adhan
@@ -55,6 +55,15 @@ const hasMethod = (id) => METHODS.some((m) => m[0] === id);
 const hasMadhab = (id) => MADHABS.some((m) => m[0] === id);
 const methodName = (id) => METHODS.find((m) => m[0] === id)?.[1] || '';
 
+// Up to 1.3.2 Ramadan was a second choice that stayed on until changed back. A saved one now means
+// plain Umm al-Qura, so the calendar decides.
+const savedMethod = (id) => (id === 'UmmAlQuraRamadan' ? 'UmmAlQura' : id);
+// Shorter names for the card, where the full one does not fit.
+const SHORT = {
+  UmmAlQura: 'Umm al-Qura', Karachi: 'Karachi', NorthAmerica: 'ISNA', MoonsightingCommittee: 'Moonsighting',
+  UOIF: 'France UOIF', ShiaIthnaAshari: 'Shia Ithna-Ashari',
+};
+
 /**
  * The method and Asr school the person has chosen, or null for each one still to choose. Nothing is
  * filled in for them. A widget with no place was never saved: 1.3.0 wrote its own values into new
@@ -62,14 +71,14 @@ const methodName = (id) => METHODS.find((m) => m[0] === id)?.[1] || '';
  */
 export function choices(data) {
   return {
-    method: data.place && hasMethod(data.method) ? data.method : null,
+    method: data.place && hasMethod(savedMethod(data.method)) ? savedMethod(data.method) : null,
     madhab: data.place && hasMadhab(data.madhab) ? data.madhab : null,
   };
 }
 
 /** Why a saved method is no longer used, or '' when there is nothing to say. */
 export function hiddenNote(data) {
-  if (!data.place || !data.method || hasMethod(data.method)) return '';
+  if (!data.place || !data.method || hasMethod(savedMethod(data.method))) return '';
   return `${HIDDEN[data.method] || 'Your saved method'} is no longer offered: its values are not confirmed.`;
 }
 
@@ -86,6 +95,48 @@ export function dayAt(now, tz, plus = 0) {
   try { parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); } catch { parts = null; }
   const [y, m, d] = parts ? parts.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
   return new Date(y, m - 1, d + plus, 12);
+}
+
+const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/**
+ * Whether a day (from dayAt) is in Ramadan by the Umm al-Qura calendar, or null when this browser cannot
+ * say. A browser without that calendar quietly answers in another one, so the calendar is checked first.
+ */
+export function inRamadan(date) {
+  try {
+    const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', timeZone: 'UTC' });
+    if (f.resolvedOptions().calendar !== 'islamic-umalqura') return null;
+    const month = Number(f.formatToParts(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12))).find((p) => p.type === 'month')?.value);
+    return month >= 1 && month <= 12 ? month === 9 : null;
+  } catch { return null; }
+}
+
+/** Ramadan timing for that day: the calendar's answer, unless changed by hand for that one date. */
+export function ramadanTiming(data, date) {
+  const own = data.ramadan;
+  return own && own.day === isoDay(date) ? own.on === true : inRamadan(date) === true;
+}
+
+/**
+ * The one-day change is offered only where the announced date may differ: the day before, of or after
+ * the calendar's start or end of Ramadan, or any day when the calendar cannot be read.
+ */
+export function ramadanChoice(data, now = new Date()) {
+  const [before, today, after] = [-1, 0, 1].map((plus) => inRamadan(dayAt(now, data.place.tz, plus)));
+  const date = dayAt(now, data.place.tz);
+  return {
+    day: isoDay(date), calendar: today, on: ramadanTiming(data, date),
+    offer: today === null || before !== today || after !== today || data.ramadan?.day === isoDay(date),
+  };
+}
+
+/** The line on the card: these are calculated times, and by which method, for the day shown. */
+export function methodLabel(data, now = new Date(), plus = 0, full = false) {
+  const { method } = choices(data);
+  if (!method) return '';
+  const ramadan = method === 'UmmAlQura' && ramadanTiming(data, dayAt(now, data.place.tz, plus));
+  return `Calculated: ${(!full && SHORT[method]) || methodName(method)}${ramadan ? ', Ramadan' : ''}`;
 }
 
 /**
@@ -107,8 +158,11 @@ export function timesFor(data, now = new Date(), plus = 0) {
   // The library has its own defaults for a missing method or school, so it is never asked without both.
   if (!isReady(data)) throw new Error('Place, method and Asr school are not all chosen');
   const { place } = data;
-  return calculatePrayerTimes({ latitude: place.lat, longitude: place.lon }, dayAt(now, place.tz, plus), {
-    method: data.method, madhab: data.madhab, adjustments: { ...data.adj },
+  const date = dayAt(now, place.tz, plus);
+  const { method } = choices(data);
+  return calculatePrayerTimes({ latitude: place.lat, longitude: place.lon }, date, {
+    method: method === 'UmmAlQura' && ramadanTiming(data, date) ? 'UmmAlQuraRamadan' : method,
+    madhab: data.madhab, adjustments: { ...data.adj },
   });
 }
 
@@ -238,6 +292,9 @@ function mount(body, w, api) {
     if (size === '4x2' || size === '4x4') { const top = el('div', 'pt-top'); top.append(head, big); card.append(top); }
     else card.append(head, big);
 
+    const label = methodLabel(d, now, plus, tall) + (d.madhab === 'hanafi' && tall ? ', Hanafi Asr' : '');
+    const calc = el('span', 'pt-method', label);
+
     const past = (k) => !!day[k] && day[k] <= now;
     const isNext = (k) => !!next && k === next.key;
     const describe = (cell, k, name) => {
@@ -253,7 +310,7 @@ function mount(body, w, api) {
       ticks.setAttribute('role', 'img');
       for (const [k, name] of PRAYERS) ticks.append(el('span', isNext(k) ? 'on' : '', name[0]));
       if (next?.estimated) card.append(el('span', 'pt-est', '≈ estimated here'));
-      card.append(line(marks(false), at), ticks);
+      card.append(line(marks(false), at), ticks, calc);
     } else if (size === '4x2') {
       const cols = el('div', 'pt-cols');
       cols.setAttribute('role', 'list');
@@ -266,6 +323,7 @@ function mount(body, w, api) {
       }
       card.append(line(marks(true), at), cols);
       if (PRAYERS.some(([k]) => day.estimated[k])) card.append(el('span', 'pt-est', '≈ estimated here'));
+      card.append(calc);
     } else if (tall) {
       const rows = el('div', 'pt-rows');
       rows.setAttribute('role', 'list');
@@ -287,13 +345,10 @@ function mount(body, w, api) {
         rows.append(row);
       }
       const foot = el('div', 'pt-foot');
-      const method = methodName(d.method) + (d.madhab === 'hanafi' ? ', Hanafi Asr' : '');
       const estimated = ROWS.some(([k]) => day.estimated[k]);
       const missing = ROWS.some(([k]) => !day[k]);
       const warn = missing ? 'Some times not worked out' : estimated ? '≈ estimated here' : '';
-      const left = el('span', 'pt-method', method);
-      left.title = method;
-      foot.append(left);
+      foot.append(calc);
       const right = warn || (plus ? 'Tomorrow' : size === '4x4' ? 'Follow your local mosque' : '');
       if (right) foot.append(el('span', warn ? 'pt-warn' : '', right));
       card.append(rows, foot);
@@ -308,7 +363,7 @@ const connect = {
   title: 'Place and method',
   render(box, w, { done, close }) {
     const d = w.data;
-    const draft = { place: d.place || null, ...choices(d), adj: { ...d.adj } };
+    const draft = { place: d.place || null, ...choices(d), adj: { ...d.adj }, ramadan: d.ramadan || null };
     const button = (cls, text, onClick) => {
       const b = el('button', cls, text);
       b.type = 'button';
@@ -322,12 +377,35 @@ const connect = {
     const chosen = el('div', 'pt-chosen');
     const missing = el('p', 'wcn-hint pt-missing', '');
     missing.setAttribute('role', 'status');
-    const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); done(); });
+    const save = button('btn primary', 'Save', () => { if (!isReady(draft)) return; Object.assign(w.data, draft); if (!w.data.ramadan) delete w.data.ramadan; done(); });
     const latNote = el('p', 'wcn-hint pt-lat');
     const gone = el('p', 'wcn-hint pt-gone', hiddenNote(d) && `${hiddenNote(d)} Choose a method again.`);
+    // Umm al-Qura only: a change for today, for when the announced date is not the calendar's.
+    const ramadanBox = el('div', 'pt-ramadan');
+    const showRamadan = () => {
+      const c = draft.method === 'UmmAlQura' && draft.place ? ramadanChoice(draft) : null;
+      ramadanBox.hidden = !c?.offer;
+      if (ramadanBox.hidden) return;
+      const seg = el('div', 'pt-seg pt-even');
+      seg.setAttribute('role', 'group');
+      seg.setAttribute('aria-label', 'Isha today');
+      for (const [on, name] of [[false, '90 minutes'], [true, 'Ramadan, 120']]) {
+        const b = button('', name, () => {
+          draft.ramadan = on === (c.calendar === true) ? null : { day: c.day, on };
+          showRamadan();
+          ramadanBox.querySelector('[aria-pressed="true"]')?.focus();
+        });
+        b.setAttribute('aria-pressed', String(on === c.on));
+        seg.append(b);
+      }
+      ramadanBox.replaceChildren(label('Isha after Maghrib, today only'), seg, el('p', 'wcn-hint', c.calendar === null
+        ? 'This browser cannot read the Umm al-Qura calendar, so it uses 90 minutes. In Ramadan, choose 120 here each day.'
+        : `The calendar says ${c.calendar ? 'Ramadan' : 'it is not Ramadan'} today. Change it only if the announcement differs. Tomorrow it is automatic again.`));
+    };
     const check = () => {
       gone.hidden = !gone.textContent || !!draft.method;
       latNote.textContent = highLatitudeNote(draft.place, draft.method);
+      showRamadan();
       const left = [!draft.place && 'a city', !draft.method && 'a calculation method', !draft.madhab && 'an Asr school'].filter(Boolean);
       save.disabled = left.length > 0;
       missing.hidden = !left.length;
@@ -430,7 +508,7 @@ const connect = {
     const form = el('div', 'pt-form');
     const scroll = el('div', 'pt-scroll');
     scroll.append(gone, search, results, here, status, chosen,
-      label('Calculation method'), methodRow, methods, methodNote,
+      label('Calculation method'), methodRow, methods, methodNote, ramadanBox,
       label('Asr'), seg, asrNote, latNote,
       label('Match your mosque, in minutes'), steps,
       el('p', 'wcn-hint', 'Calculated times. Far from the equator some are estimates. Follow your local mosque.'));
