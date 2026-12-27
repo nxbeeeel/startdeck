@@ -24,6 +24,7 @@ import { bookmarkWidgets } from './bookmarks-widget.js';
 import { prayerWidgets } from './prayer-widget.js';
 import { countdownWidgets } from './countdown-widget.js';
 import { quoteWidgets } from './quotes-widget.js';
+import { habitWidgets } from './habit-widget.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
 
@@ -651,7 +652,7 @@ export const WIDGET_TYPES = {
 /* ---------- Pinterest ---------- */
 const pinMemo = new Map(); // widget id -> last pins, so a settings change redraws instantly
 
-Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, bookmarkWidgets, prayerWidgets, countdownWidgets, quoteWidgets);
+Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, bookmarkWidgets, prayerWidgets, countdownWidgets, quoteWidgets, habitWidgets);
 
 WIDGET_TYPES.pinterest = {
   name: 'Pinterest',
@@ -1337,8 +1338,8 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   }
 
   async function remove(w) {
-    const hasData = w.type === 'todo' && w.data.items?.length;
-    if (hasData && !(await uiConfirm({ title: 'Remove this widget?', message: 'Its tasks are removed too.', confirmLabel: 'Remove', danger: true }))) return;
+    const hasData = (w.type === 'todo' && w.data.items?.length) || (w.type === 'habits' && w.data.habits?.length);
+    if (hasData && !(await uiConfirm({ title: 'Remove this widget?', message: w.type === 'habits' ? 'Its habits and ticks are removed too.' : 'Its tasks are removed too.', confirmLabel: 'Remove', danger: true }))) return;
     const list = getList();
     list.splice(list.indexOf(w), 1);
     save(); render();
@@ -2122,6 +2123,25 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     el?.querySelector('input')?.focus();
   }
 
+  // A task typed in the search bar goes to this mode's first to-do list, adding one if there is none.
+  // Returns the list's name, or null when there is no room for a list.
+  function addTask(text) {
+    const list = getList();
+    let w = list.find((x) => x.type === 'todo');
+    if (!w) {
+      add('todo');
+      w = list.find((x) => x.type === 'todo');
+      if (!w) return null;
+    }
+    const d = w.data;
+    const it = { id: uid(), text, done: false };
+    d.items = d.items || [];
+    if (d.newOnTop) d.items.unshift(it); else d.items.push(it);
+    save();
+    refresh(w);
+    return d.title || 'To-do';
+  }
+
   // Would every widget still fit if the widget area ended at `bottom` (px from the top)?
   // Used before turning on Keep watching, which takes room from the bottom of the area.
   function fitsAbove(bottom) {
@@ -2135,6 +2155,6 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     return list.every((w) => w.gx == null || w.gy + cellsOf(w)[1] <= Math.max(2, rows));
   }
 
-  return { render, add, fitsAbove, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
+  return { render, add, addTask, fitsAbove, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
 }
 

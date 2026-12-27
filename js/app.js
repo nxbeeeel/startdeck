@@ -2853,6 +2853,11 @@ const searchUI = createSearch({
     return order.flatMap((p) => p.apps).filter((a) => (seen.has(a.url) ? false : seen.add(a.url)));
   },
   iconFor: (a) => iconSrc(a),
+  addTask: (text) => {
+    const list = widgets.addTask(text);
+    if (list && state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); save(); }
+    return list;
+  },
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
   getEngine: () => tabEngine || state?.settings?.searchEngine || 'default',
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },

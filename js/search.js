@@ -29,8 +29,53 @@ const ICON = {
   arrow: '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6l6 6-6 6"/></svg>',
 };
 
+const MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+
+/** Edits between two short words, a swap of two neighbouring letters counting as one. */
+export function edits(a, b) {
+  let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], prev2[j - 2] + 1);
+    }
+    prev2 = prev;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/** The same letters with one neighbouring pair swapped. */
+function swapped(a, b) {
+  if (a.length !== b.length) return false;
+  const i = [...a].findIndex((c, n) => c !== b[n]);
+  return i >= 0 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+}
+
+/**
+ * A spelling slip: 0 when there is none, else how well it matches (below every real match, which start
+ * at 30), and whether it is clear enough for Enter to open the app. When it is not, the app is only
+ * shown and Enter still searches, so a normal search is never taken over.
+ */
+export function typoScore(name, q) {
+  if (q.length < 4) return { s: 0, sure: false };
+  const n = name.toLowerCase();
+  const allowed = q.length >= 8 ? 2 : 1;
+  const whole = [n, n.replace(/[\s\-_.]+/g, ''), ...n.split(/[\s\-_.]+/)];
+  const starts = q.length >= 5 ? whole.flatMap((w) => [w.slice(0, q.length - 1), w.slice(0, q.length), w.slice(0, q.length + 1)]) : [];
+  let best = allowed + 1, sure = false;
+  for (const t of [...whole, ...starts]) {
+    if (Math.abs(t.length - q.length) > allowed) continue;
+    const d = edits(q, t);
+    if (d < best) { best = d; sure = false; }
+    if (d === best && d === 1 && whole.includes(t) && (q.length >= 6 || (q.length === 5 && swapped(q, t)))) sure = true;
+  }
+  return best <= allowed ? { s: 20 - best, sure } : { s: 0, sure: false };
+}
+
 /** How well an app matches what's typed (0 = no match). */
-function score(app, q) {
+export function score(app, q) {
   const n = app.name.toLowerCase();
   if (!q) return 0;
   if (n === q) return 100;
@@ -44,10 +89,10 @@ function score(app, q) {
   if (words.map((w) => w[0]).join('').startsWith(q)) return 55;   // "pv" → Prime Video
   let i = 0;
   for (const ch of n) if (ch === q[i]) i++;
-  return i === q.length ? 30 : 0;                                   // letters in order
+  return i === q.length ? 30 : typoScore(app.name, q).s;            // letters in order, then a spelling slip
 }
 
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}) }) {
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), addTask = null }) {
   root.innerHTML = `
     <div class="sr-results" id="srResults" aria-live="polite"><div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
     <div class="sr-menu" id="srMenu" role="listbox" aria-label="Search with"></div>
@@ -68,6 +113,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   let matches = [];
   let sel = 0;            // index in matches; matches.length = the "search" option
   let lastKey = '';
+  let flash = '';         // "Added to …", shown for a moment after a task is saved
+  let flashTimer;
 
   const engine = () => ENGINES.find((e) => e.id === getEngine()) || ENGINES[0];
 
@@ -143,7 +190,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       .sort((x, y) => y.s - x.s)
       .slice(0, 7)
       .map((x) => x.a) : [];
-    if (key !== lastKey) sel = 0;
+    // A guess at a misspelling is shown, but Enter still searches unless the slip is an obvious one.
+    if (key !== lastKey) sel = matches[0] && score(matches[0], q) < 30 && !typoScore(matches[0].name, q).sure ? matches.length : 0;
     lastKey = key;
     root.classList.toggle('has-results', matches.length > 0);
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
@@ -175,6 +223,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function renderHint() {
     const q = input.value.trim();
     const e = engine();
+    if (flash) { root.classList.add('has-hint'); hint.textContent = flash; return; }
     if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }
     root.classList.add('has-hint');
     const app = matches[sel];
@@ -182,6 +231,32 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.say || e.name}`
       : `Press <kbd>Enter</kbd> to search ${e.say || e.name}`;
     if (app) hint.querySelector('b').textContent = app.name;
+    if (addTask) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sr-todo';
+      b.innerHTML = `<kbd>${MAC ? '⌘' : 'Ctrl'}</kbd> <kbd>Enter</kbd> add to to-do`;
+      b.addEventListener('mousedown', (ev) => ev.preventDefault()); // keep focus in the box
+      b.addEventListener('click', toTask);
+      const sep = document.createElement('span');
+      sep.className = 'sr-sep';
+      sep.textContent = '·';
+      hint.append(sep, b);
+    }
+  }
+
+  /* ---------- quick to-do ---------- */
+  function toTask() {
+    const text = input.value.trim();
+    if (!text) return;
+    const list = addTask(text.slice(0, 120));
+    if (!list) return; // no room for a to-do widget: it says so itself, and the words stay typed
+    input.value = '';
+    flash = `Added to ${list}`;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { flash = ''; renderHint(); }, 2500);
+    update();
+    input.focus();
   }
 
   /* ---------- go ---------- */
@@ -204,12 +279,13 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
 
   input.addEventListener('focus', open);
   bar.addEventListener('click', () => input.focus());
-  input.addEventListener('input', () => { root.classList.remove('menu-open'); update(); });
+  input.addEventListener('input', () => { flash = ''; root.classList.remove('menu-open'); update(); });
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') {
       ev.preventDefault();
       const app = matches[sel];
-      if (app && !ev.shiftKey) go(app.url); else search();
+      if (addTask && (ev.metaKey || ev.ctrlKey)) toTask();
+      else if (app && !ev.shiftKey) go(app.url); else search();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
       if (root.classList.contains('menu-open')) { root.classList.remove('menu-open'); return; }
