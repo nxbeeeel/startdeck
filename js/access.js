@@ -14,7 +14,7 @@ const LATER = 'access:later'; // sites you said "Not now" to: listed in Settings
 
 const NAMES = {
   'mail.google.com': 'Gmail', 'github.com': 'GitHub', 'www.pinterest.com': 'Pinterest', 'api.pinterest.com': 'Pinterest sign-in',
-  'calendar.google.com': 'Google Calendar', 'gitlab.com': 'GitLab',
+  'calendar.google.com': 'Google Calendar', 'gitlab.com': 'GitLab', 'itunes.apple.com': 'App Store icons',
 };
 /** "https://github.com/x" → "https://github.com/*" (null when it isn't a web address) */
 export function originOf(url) {

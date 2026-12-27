@@ -192,6 +192,8 @@ export async function scanPage(pageUrl) {
 
 /* ---------- App Store icons ---------- */
 
+export const APP_STORE = 'https://itunes.apple.com/*';
+
 const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
 function regDomain(host) {
@@ -205,10 +207,12 @@ function regDomain(host) {
  * Find the app's App Store icon by name. Only accepts a result whose title
  * matches the name, and needs the developer's website or name to match the
  * site unless the title is an exact or clear prefix match.
+ * Apple refuses to answer extensions that have no access to its search address, so nothing is
+ * sent until you turn on Settings → "Use App Store icons".
  */
 export async function appStoreIconUrl(pageUrl, name) {
   const n = norm(name);
-  if (n.length < 2) return null;
+  if (n.length < 2 || !(await hasAccess(APP_STORE))) return null;
   const site = regDomain(new URL(pageUrl).hostname);
   const siteLabel = norm(site.split('.')[0]);
   const region = (navigator.language || 'en-US').split('-')[1];
@@ -217,9 +221,7 @@ export async function appStoreIconUrl(pageUrl, name) {
   for (const cc of countries) {
     let data;
     try {
-      // Apple's saved copy of a plain search often comes without the header a browser needs to
-      // read it (a CORS error). The changing t= asks for a fresh answer, which has it.
-      const r = await fetchT(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=software&limit=15&country=${cc}&t=${Date.now()}`, {}, 6000);
+      const r = await fetchT(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=software&limit=15&country=${cc}`, {}, 6000);
       if (!r.ok) { failed = true; continue; }
       data = await r.json();
     } catch { failed = true; continue; }

@@ -27,7 +27,7 @@ Some features need the internet. They contact these services directly from your 
 
 | Feature | Service | What is sent |
 | --- | --- | --- |
-| App icons | Apple's App Store search | The name of your app, or of an app suggested on the Add screen |
+| App icons | Apple's App Store search, only after you turn on "Use App Store icons" | The name of your app, or of an app suggested on the Add screen |
 | App icons | Apple's image servers | A normal image request |
 | App icons | Google's icon service | The website address of your app or a suggested one, such as example.com |
 | App icons, only if you add a Brandfetch ID | Brandfetch | The app's website address and your ID |

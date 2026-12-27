@@ -51,10 +51,11 @@ try {
   })();
   check('backup leaves out Gmail addresses, sign-ins and the calendar link', bk === '{"made":true,"widgets":true,"token":false,"email":false,"link":false}', bk);
   const icons = await t.ev(`(async()=>{const m=await import('./js/icons.js');const real=window.fetch;const out={};
+    const has=chrome.permissions.contains;chrome.permissions.contains=async()=>true; // as if "Use App Store icons" is on
     try{window.fetch=async(u,o)=>String(u).includes('itunes.apple.com')?new Response('',{status:403}):String(u).includes('_favicon')?real(u,o):Promise.reject(new Error('off'));
     const r=await m.resolveIcon('https://nothing-here.invalid/',{name:'Nothing'});out.busy=[r.source,r.retry];
     window.fetch=async()=>new Response(JSON.stringify({results:[{trackName:'Calendar',artistName:'Apple',artworkUrl512:'apple'},{trackName:'Google Calendar: Get Organised',artistName:'Google',artworkUrl512:'google'}]}));
-    out.maker=await m.appStoreIconUrl('https://calendar.google.com/','Calendar');}finally{window.fetch=real;}return JSON.stringify(out);})()`);
+    out.maker=await m.appStoreIconUrl('https://calendar.google.com/','Calendar');}finally{window.fetch=real;chrome.permissions.contains=has;}return JSON.stringify(out);})()`);
   check('icons: letter not globe when busy, right maker', icons === '{"busy":["letter",true],"maker":"google"}', icons);
   const old = await open(url);
   await old.ev("chrome.storage.local.get('state').then(({state})=>{state.profiles[0].wallpaper='dusk';return chrome.storage.local.set({state});})"); await old.close();

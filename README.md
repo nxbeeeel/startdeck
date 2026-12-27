@@ -151,7 +151,7 @@ A backup file includes your notes, weather and prayer places, countdown names an
 | `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail widget checks your accounts |
 | `bookmarks` (optional) | Show the folder you choose in the Bookmarks widget. Asked when you add the widget. Chrome words it as "Read and change your bookmarks"; Startdeck only reads them |
 | `downloads` (optional) | Save automatic backups and delete Startdeck's own old ones. Asked when you turn automatic backups on. Chrome words it as "Manage your downloads" |
-| Website access (optional) | Nothing at install. Features ask when they need it. One extra, Better app icons, asks for all websites. You can turn access off in Settings |
+| Website access (optional) | Nothing at install. Features ask when they need it. "Use App Store icons" asks for Apple's search address only. One extra, Better app icons, asks for all websites. You can turn access off in Settings |
 
 </details>
 

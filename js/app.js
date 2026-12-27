@@ -2,7 +2,7 @@ import { note } from './quiet-errors.js'; // first: keeps handled failures off c
 import { deskScreen, screenWords, SCREEN_STYLES, DEFAULT_WORDS } from './desk-screen.js';
 import * as store from './store.js';
 import {
-  normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
+  normalizeUrl, prettyName, scanPage, resolveIcon, APP_STORE, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
 import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
@@ -649,6 +649,17 @@ function renderDrawer(apps) {
 }
 
 const WEAK_ICONS = ['favicon', 'letter'];
+
+// "Use App Store icons": on once Chrome has given access to Apple's search address.
+let appStoreOn = null; // not checked yet
+async function checkAppStore() {
+  const was = appStoreOn;
+  appStoreOn = await access.hasAccess(APP_STORE);
+  if (appStoreOn && was === false) { // just turned on: look the icons up again
+    for (const a of profile().apps) if (!['custom', 'appstore'].includes(a.icon?.source)) queueIcon(a);
+  }
+  settingsUI.refresh();
+}
 const ICON_RETRY_MS = [4000, 15000, 65000]; // waits between new tries while this tab is open
 const iconRetries = new Map(); // app id -> tries so far
 function needsIcon(app) {
@@ -1635,6 +1646,11 @@ const SETTINGS = [
         hint: 'Keeps this page open behind them', onChange: () => renderDock(),
       },
       {
+        type: 'toggle', label: 'Use App Store icons', hint: 'Sharper app icons. Chrome asks you once, for Apple’s search only',
+        get: () => appStoreOn,
+        set: (v) => { (v ? access.requestAccess(APP_STORE) : access.dropAccess(APP_STORE)).then(checkAppStore); },
+      },
+      {
         type: 'text', key: 'brandfetchId', label: 'Brandfetch client ID', advanced: true,
         placeholder: 'Optional',
         hint: 'Extra icon source. Free ID at developers.brandfetch.com',
@@ -1939,6 +1955,8 @@ function initSettings() {
     openSections: () => [],
     setOpenSections: () => {},
   });
+  access.onAccess(checkAppStore);
+  checkAppStore();
   syncAdvanced();
 }
 function syncAdvanced() {
@@ -3057,7 +3075,7 @@ async function renderAccess(el) {
     row.innerHTML = '<div class="s-label"><div class="s-title"></div><div class="s-hint"></div></div><input type="checkbox" class="toggle">';
     const every = o === access.EVERY_SITE;
     row.querySelector('.s-title').textContent = every ? 'Better app icons' : access.siteName(o);
-    row.querySelector('.s-hint').textContent = every ? 'Optional. Lets Startdeck read any site, to find its own icon' : 'Used by your widgets';
+    row.querySelector('.s-hint').textContent = every ? 'Optional. Lets Startdeck read any site, to find its own icon' : o === APP_STORE ? 'Used to find app icons' : 'Used by your widgets';
     const box = row.querySelector('input');
     box.checked = on.includes(o);
     box.addEventListener('change', async () => {
