@@ -40,7 +40,7 @@ Some features need the internet. They contact these services directly from your 
 | Search | Your Chrome search engine, or the service you pick | What you search for |
 | Widgets you connect | GitHub, GitLab, Jira, Pinterest, Gmail or your calendar's site | The request needed to show the widget |
 
-Prayer times are calculated on your computer by a library included in Startdeck (prayer-times-kit from deen.in). Startdeck does not contact deen.in. If you press Use my location in the prayer widget, Startdeck does not send your position anywhere. Chrome may use its own location service to work out where you are.
+Prayer times are calculated on your computer by a library included in Startdeck (prayer-times-kit, by the maker of Deen.in). Startdeck does not contact deen.in. If you press Use my location in the prayer widget, Startdeck does not send your position anywhere. Chrome may use its own location service to work out where you are.
 
 The countdown, quotes and daily wallpaper send nothing.
 

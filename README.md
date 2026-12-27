@@ -61,7 +61,7 @@ No widgets are added for you. Pick the ones you want, one at a time.
 | **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. Turn on **Change every day** to rotate through the ones you tick; it is off until you turn it on. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
-| **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer with the calculation method and Asr time you choose. You can move each prayer by a few minutes to match your mosque. |
+| **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. You can move each prayer by a few minutes to match your mosque. |
 | **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
 | **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
@@ -190,7 +190,7 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 - Work wallpapers, all from Unsplash: Dark desk by [Dillon Shook](https://unsplash.com/photos/TJjTEJt0iHA), Quiet desk by [Suleman Serwar](https://unsplash.com/photos/dBMgANedFno), Concrete by [Mike Hindle](https://unsplash.com/photos/kw_6koaT6F8), City lights by [Leo Okuyama](https://unsplash.com/photos/b8f8Ptbmdu4).
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache-2.0) power the 3D wallpapers.
 - [Open-Meteo](https://open-meteo.com/) provides weather data and city search.
-- Prayer times use prayer-times-kit from deen.in (MIT), which includes work from [adhan-js](https://github.com/batoulapps/adhan-js) (MIT). Calculated times can differ from your local mosque, so follow your mosque.
+- Prayer times use prayer-times-kit (MIT), by the maker of Deen.in, which includes work from [adhan-js](https://github.com/batoulapps/adhan-js) (MIT). Calculated times can differ from your local mosque, so follow your mosque.
 - [Oswald](https://fonts.google.com/specimen/Oswald) and [Inter](https://rsms.me/inter/) fonts (SIL Open Font License).
 
 ## Licence
