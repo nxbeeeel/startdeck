@@ -116,7 +116,7 @@ function loadClock(st = state) {
 let rolledDaily = false; // normalize() moved a picture on: save it
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -151,8 +151,11 @@ function normalize(st) {
   const legacyWall = st.settings.wallpaper;
   for (const p of st.profiles) if (!p.wallpaper) p.wallpaper = legacyWall || 'builtin';
   delete st.settings.wallpaper;
-  // Prairie, Dusk, Glen and Mist are no longer included: setups that used them get Mountains.
-  for (const p of st.profiles) if (['prairie', 'dusk', 'glen', 'mist'].includes(p.wallpaper)) { p.wallpaper = 'builtin'; delete p.clock; }
+  // Dusk is the built-in picture again, under the id 'builtin'. Prairie, Glen and Mist are no longer included.
+  for (const p of st.profiles) {
+    if (['prairie', 'glen', 'mist'].includes(p.wallpaper)) { p.wallpaper = 'builtin'; delete p.clock; }
+    if (p.wallpaper === 'dusk') p.wallpaper = 'builtin';
+  }
   // Dark desk became Work's wallpaper: switch Work over once if it still had the old default.
   if (!st.deskDefault) {
     const work = st.profiles.find((p) => p.id === 'work');
@@ -175,6 +178,17 @@ function normalize(st) {
     if (src && 'showDate' in src) snap.showDate = src.showDate;
     else if (!st.settings.splitModes && 'showDate' in st.settings) snap.showDate = st.settings.showDate;
     p.wallClocks = Object.keys(snap).length ? { [p.wallpaper || 'builtin']: snap } : {};
+  }
+  // Once: 'builtin' was Mountains. Drop the clock position and fade set for that picture, so Dusk
+  // starts with its own. A clock saved for Dusk by an older version comes back with it.
+  if (!st.duskBack) {
+    for (const p of st.profiles) {
+      const w = p.wallClocks;
+      if (w?.builtin) { delete w.builtin.top; delete w.builtin.clockFade; }
+      if (w?.dusk) { w.builtin = w.dusk; delete w.dusk; }
+    }
+    delete st.settings.builtinClockTop;
+    st.duskBack = true;
   }
   if (st.settings.splitModes && st.settingsMode && st.settingsMode !== st.activeProfile) {
     swapSettings(st, st.settingsMode, st.activeProfile);
@@ -272,7 +286,7 @@ function freshState() {
       apps: m.defaults.map(([name, url]) => ({ id: uid(), name, url, icon: null })),
       wallpaper: m.id === 'chill' ? 'builtin' : 'desk',
     })),
-    deskDefault: true, wxLocSet: true,
+    deskDefault: true, duskBack: true, wxLocSet: true,
   };
 }
 
@@ -1454,7 +1468,7 @@ const SETTINGS = [
     id: 'wallpaper',
     title: 'Wallpaper',
     icon: ICON.wallpaper,
-    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${profile().daily?.on ? ' · changes daily' : ''}${state.settings.wallBlur ? ' · blurred' : ''}`,
+    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Dusk'}${profile().daily?.on ? ' · changes daily' : ''}${state.settings.wallBlur ? ' · blurred' : ''}`,
     items: [
       {
         type: 'toggle', label: 'Change every day', inputClass: 'daily-toggle',
@@ -1983,7 +1997,7 @@ function renderModeList() {
 // Built-in wallpapers. fg: a cut-out picture drawn over the clock; mask: the same photo again,
 // cut to the mask's shape (white = in front of the clock).
 const BUILTINS = {
-  builtin: { name: 'Mountains', bg: 'assets/wallpaper.jpg', fg: 'assets/wallpaper-fg.webp', thumb: 'assets/wallpaper-thumb.jpg' },
+  builtin: { name: 'Dusk', bg: 'assets/wallpaper-dusk.jpg', fg: 'assets/wallpaper-dusk-fg.webp', thumb: 'assets/wallpaper-dusk-thumb.jpg', clockTop: 20, clockFade: 30 },
   // Unsplash photos. Without a cut-out (fg), the clock simply sits on the picture.
   desk: { name: 'Dark desk', bg: 'assets/wallpaper-desk.jpg', fg: 'assets/wallpaper-desk-fg.webp', thumb: 'assets/wallpaper-desk-thumb.jpg', clockTop: 11 },
   quiet: { name: 'Quiet desk', bg: 'assets/wallpaper-quiet.jpg', thumb: 'assets/wallpaper-quiet-thumb.jpg', clockTop: 12 },
@@ -2001,9 +2015,7 @@ function currentClockTop() {
   if (own != null) return own;
   if (!BUILTINS[id] && currentWallRec) return currentWallRec.clockTop ?? DEFAULT_CLOCK_TOP;
   const b = BUILTINS[id];
-  if (b?.clockTop != null) return b.clockTop;
-  if (id === 'builtin' && state.settings.builtinClockTop != null) return state.settings.builtinClockTop;
-  return DEFAULT_CLOCK_TOP;
+  return b?.clockTop ?? DEFAULT_CLOCK_TOP;
 }
 // A wallpaper you haven't adjusted yet uses the fade it was saved with.
 function tuneUnsavedWallClock() {

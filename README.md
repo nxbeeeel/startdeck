@@ -39,7 +39,7 @@ Switch between Chill and Work in one click. Pick from five wallpapers or use you
 <img src="docs/layers.webp" width="100%" alt="The clock sits inside the picture: the wallpaper, the time and the monitor shown as three separate layers.">
 
 ### The clock sits inside the picture
-On Mountains and Dark desk, the time sits between the background and what stands in front of it. To do this with your own photo, download the optional depth model (about 27 MB). It runs on your computer, so the photo never leaves it.
+On Dusk and Dark desk, the time sits between the background and what stands in front of it. To do this with your own photo, download the optional depth model (about 27 MB). It runs on your computer, so the photo never leaves it.
 
 <br>
 
@@ -197,7 +197,7 @@ Startdeck is based on [BetterTab](https://github.com/rahul-codes-insta/better-ta
 
 ## Credits
 
-- Mountains wallpaper: photo by [Daniel Leone](https://unsplash.com/photos/v7daTKlZzaw) on Unsplash.
+- Dusk wallpaper: from [BetterTab](https://github.com/rahul-codes-insta/better-tab).
 - Work wallpapers, all from Unsplash: Dark desk by [Dillon Shook](https://unsplash.com/photos/TJjTEJt0iHA), Quiet desk by [Suleman Serwar](https://unsplash.com/photos/dBMgANedFno), Concrete by [Mike Hindle](https://unsplash.com/photos/kw_6koaT6F8), City lights by [Leo Okuyama](https://unsplash.com/photos/b8f8Ptbmdu4).
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache-2.0) power the 3D wallpapers.
 - [Open-Meteo](https://open-meteo.com/) provides weather data and city search.
