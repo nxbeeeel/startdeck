@@ -2945,3 +2945,51 @@ img.bm-ico { object-fit: contain; padding: 3px; background: linear-gradient(160d
 .bm-pick.on { background: rgba(255,255,255,.16); }
 .bm-pick .bm-name { flex: 1; }
 .bm-num { flex: none; opacity: .5; font-size: 12px; }
+
+/* ---------- prayer times ---------- */
+.widget.type-prayer.theme-own { background: linear-gradient(160deg, #202226 0%, #0c0d0f 70%); border-color: rgba(214,218,224,.18); color: #f3f4f6; }
+.widget.type-prayer .w-body { container-type: size; }
+.pt { height: 100%; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.pt-next { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.pt-next-name { font-size: 13px; font-weight: 600; color: #c9ced6; }
+.pt-next-time { font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pt-next-in { margin-left: auto; font-size: 12px; color: #9aa1ab; }
+.pt-list { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+.pt-row { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; border-radius: 10px; background: rgba(255,255,255,.045); min-width: 0; }
+.pt-row.on { background: linear-gradient(180deg, #f4f5f7, #bfc4cc); color: #0d0e10; }
+.pt-row.pt-sun { background: none; opacity: .6; }
+.pt-name { font-size: 11px; opacity: .72; }
+.pt-time { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pt-foot { display: flex; flex-wrap: wrap; column-gap: 6px; font-size: 10.5px; line-height: 1.35; color: #8d949e; margin: 0; }
+.pt-warn { color: #c9ced6; }
+.pt-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.pt-empty p { margin: 0; font-size: 12.5px; color: #b8bec7; }
+.pt-art { width: 26px; height: 26px; color: #d6dae0; }
+.pt-art svg { width: 100%; height: 100%; }
+.pt-empty button { border: 0; border-radius: 999px; padding: 7px 14px; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; background: #e9ebee; color: #0d0e10; }
+/* Tall sizes: one prayer per line. */
+@container (max-width: 279px) or (min-height: 200px) {
+  .pt-next { flex-wrap: wrap; }
+  .pt-list { grid-template-columns: 1fr; gap: 3px; }
+  .pt-row { flex-direction: row; justify-content: space-between; padding: 0 10px; }
+  .pt-name { font-size: 12.5px; opacity: .85; }
+}
+/* The small square: the next prayer and the method. */
+@container (max-width: 279px) and (max-height: 199px) {
+  .pt { justify-content: center; }
+  .pt-list, .pt-warn, .pt-mosque { display: none; }
+  .pt-next { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .pt-next-time { font-size: 24px; }
+  .pt-next-in { margin-left: 0; }
+}
+.pt-form { display: flex; flex-direction: column; gap: 8px; padding: 3px; max-height: min(62vh, 520px); overflow: auto; scrollbar-width: thin; }
+.pt-input { width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: #17181b; color: #fff; padding: 8px 10px; font: 500 13px Inter, system-ui, sans-serif; }
+.pt-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: rgba(255,255,255,.65); }
+.pt-label { margin: 4px 0 0; font-size: 12px; color: rgba(255,255,255,.65); }
+.pt-chosen { margin: 0; font-size: 13px; font-weight: 600; }
+.pt-adj { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pt-adj .pt-input { padding: 6px 4px; text-align: center; }
+.menu .wcn-body .pt-form .btn, .pt-form .btn { flex: none; }
+.pt-results { display: flex; flex-direction: column; gap: 2px; }
+.menu .wcn-body .pt-result, .pt-result { text-align: left; border: 0; border-radius: 8px; background: rgba(255,255,255,.07); color: #fff; padding: 7px 10px; font: 500 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
+.wcn-actions .btn:disabled { opacity: .45; cursor: default; }
