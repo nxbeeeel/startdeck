@@ -87,13 +87,16 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Desk screen** | On Dark desk, the monitor shows your own words. Slab fills the screen with one word at a time and shades in how far today is. Or choose Dots, Relief, Instrument, Monument, Glass, Clean card, Code terminal, Flip board, Neon or Off in Settings, Wallpaper. Graphs and the meter are decoration, not real data. |
 | **Widget looks** | Widgets start in Glass. Right-click one and choose Theme for another look. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
+| **Top bar and Minimal look** | Hide any top-right button in Settings, Top bar. Turn on Minimal look to hide the controls until you point at them or press Tab. |
+| **Save for later** | Off until you turn it on. Right-click a page or link on any website to save it, and find it behind the bookmark button. |
+| **Google apps menu** | Off until you turn it on. Drive, Gmail and the rest from the top right, with your own favourites. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. You can also type your mosque’s jamaat times to see them beside the calculated ones. |
 | **Habits** | Up to six daily habits. One click ticks today, with the last seven days and how many days in a row. |
 | **Quick to-dos and forgiving search** | Type in the search bar and press Command (or Ctrl) and Enter to add it to a to-do list. Small spelling slips still find your apps. |
 | **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
 | **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
-| **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, GitLab, Jira and Pinterest. |
+| **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, a GitHub repository, GitLab, Jira and Pinterest. |
 | **Bookmarks** | The links from a Chrome bookmarks folder you choose, including the folders inside it. |
 | **Notes** | A notes app that opens over the page. Star a note to keep it at the top. |
 | **Keep watching** | Go back to what you were watching on Prime Video, Netflix and JioHotstar, after you allow each one. |
@@ -162,7 +165,7 @@ Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for
 
 Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. A copy installed from GitHub also checks GitHub for a newer version. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, countdown names and dates and your quotes, so keep it somewhere safe. Your own photos, Keep watching history, sign-ins, private calendar address and bookmarks are left out.
+A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, countdown names and dates, your quotes and pages saved for later, so keep it somewhere safe. Your own photos, Keep watching history, sign-ins, private calendar address and bookmarks are left out.
 
 <details>
 <summary><b>What each Chrome permission is for</b></summary>
@@ -178,6 +181,7 @@ A backup file includes your notes, weather and prayer places, jamaat times, habi
 | `scripting` | Run Keep watching on the streaming services you allow |
 | `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail widget checks your accounts |
 | `bookmarks` (optional) | Show the folder you choose in the Bookmarks widget. Asked when you add the widget. Chrome words it as "Read and change your bookmarks"; Startdeck only reads them |
+| `contextMenus` (optional) | Add "Save for later" to the right-click menu. Asked when you turn Save for later on, and given back when you turn it off |
 | `downloads` (optional) | Save automatic backups and delete Startdeck's own old ones. Asked when you turn automatic backups on. Chrome words it as "Manage your downloads" |
 | Website access (optional) | Nothing at install. Features ask when they need it. "Use App Store icons" asks for Apple's search address only. One extra, Better app icons, asks for all websites. You can turn access off in Settings |
 
