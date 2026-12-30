@@ -54,7 +54,7 @@ try {
 
   await tab({ tag: 'v99.10.0' }, { fresh: true });
   const text = await card();
-  check('newer: card with version, Download and the steps', /99\.10\.0/.test(text) && /Download/.test(text) && /same folder/.test(text) && /chrome:\/\/extensions/.test(text) && /Don’t press Remove/.test(text), text);
+  check('newer: card with version, Download and the steps', /99\.10\.0/.test(text) && /Download/.test(text) && /same folder/.test(text) && /(chrome|edge):\/\/extensions/.test(text) && /Don’t press Remove/.test(text), text);
   await sleep(500); await t.shot('release-card');
   check('the card is inside the window', await t.ev("(()=>{const r=document.querySelector('#ghNote').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()"));
   await t.ev("window.open=(...a)=>{window.__opened=a;};[...document.querySelectorAll('#ghNote button')].find((e)=>e.textContent==='Download').click()");

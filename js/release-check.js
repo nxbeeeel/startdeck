@@ -1,13 +1,14 @@
 // "New version" notice for copies installed from GitHub (loaded from a folder). Chrome updates a
 // Chrome Web Store copy by itself, so a store copy never comes here to GitHub.
 // Nothing about you or your setup is sent: it is one plain request for the newest release's number.
+import { BROWSER } from './browser-name.js';
 import * as store from './store.js';
 import { note } from './quiet-errors.js';
 
 export const LATEST_URL = 'https://api.github.com/repos/nxbeeeel/startdeck/releases/latest';
 export const RELEASE_PAGE = 'https://github.com/nxbeeeel/startdeck/releases/latest';
 export const STORE_PAGE = 'https://chromewebstore.google.com/detail/plmjnjdimmopoocjgieifcgonmhkkjmd';
-export const STEPS = '1. Export a backup (Settings, Advanced, Backup).\n2. Download startdeck.zip and unzip it.\n3. Copy everything in the new Startdeck folder into the same folder you loaded before, replacing files.\n4. On your browser’s extensions page, press reload on Startdeck.\nDon’t press Remove.';
+export const STEPS = `1. Export a backup (Settings, Advanced, Backup).\n2. Download startdeck.zip and unzip it.\n3. Copy everything in the new Startdeck folder into the same folder you loaded before, replacing files.\n4. At ${BROWSER.toLowerCase()}://extensions, press reload on Startdeck.\nDon’t press Remove.`;
 const KEY = 'upd:gh'; // { at: last try, latest: newest version seen, skipped: version not to show again }
 const DAY = 24 * 60 * 60 * 1000;
 
