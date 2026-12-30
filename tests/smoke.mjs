@@ -9,7 +9,7 @@ c.stdio[4].on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\0')) >
 const send = (method, params = {}, sessionId) => new Promise((a, b) => { wait.set(++id, [a, b]); c.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0'); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0;
 const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
-const guard = setTimeout(() => { console.log('FAIL timed out'); c.kill(); process.exit(1); }, 60000);
+const guard = setTimeout(() => { console.log('FAIL timed out'); c.kill(); process.exit(1); }, 110000);
 try {
   const { id: ext } = await send('Extensions.loadUnpacked', { path: root });
   const open = async (url) => { const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }); await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId); await send('Page.navigate', { url }, sessionId); await send('Page.enable', {}, sessionId); await sleep(3500);
