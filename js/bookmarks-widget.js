@@ -2,6 +2,7 @@
 // Chrome's "bookmarks" permission is asked for when the widget is added, never at install.
 // Nothing about your bookmarks is saved except which folder you chose (its number, when it was
 // made, and its name). Titles and links are read from Chrome each time and drawn on screen only.
+import { BROWSER } from './browser-name.js';
 import { note } from './quiet-errors.js';
 
 const NEEDS = { permissions: ['bookmarks'] };
@@ -154,7 +155,7 @@ function mount(body, w, api) {
     const scroll = el('div', 'bm-scroll');
     scroll.append(list);
     if (!kids.length) scroll.append(el('p', 'bm-note bm-middle', 'This folder is empty.'));
-    if (usable.length > MOST) scroll.append(el('p', 'bm-note', `${usable.length - MOST} more in Chrome’s bookmarks.`));
+    if (usable.length > MOST) scroll.append(el('p', 'bm-note', `${usable.length - MOST} more in ${BROWSER}’s bookmarks.`));
     if (hidden) scroll.append(el('p', 'bm-note', hidden === 1 ? '1 link that isn’t a web page is not shown.' : `${hidden} links that aren’t web pages are not shown.`));
     const parts = [scroll];
     if (path.length) {
@@ -218,7 +219,7 @@ const connect = {
 export const bookmarkWidgets = {
   bookmarks: {
     name: 'Bookmarks',
-    description: 'The links from one of your Chrome bookmark folders.',
+    description: `The links from one of your ${BROWSER} bookmark folders.`,
     icon: ICON,
     showName: true, // the chosen folder's name
     theme: {}, // its own look ("Default"): silver white

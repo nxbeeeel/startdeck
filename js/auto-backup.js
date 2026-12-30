@@ -2,6 +2,7 @@
 // Downloads/Startdeck backups, so they stay on this computer even if Startdeck is removed, and the
 // Import button reads them. At most one a day, only when something changed, newest 10 kept.
 // Chrome's "downloads" permission is asked for when you turn it on, and given back when you turn it off.
+import { BROWSER } from './browser-name.js';
 import * as store from './store.js';
 import { backupText } from './backup.js';
 import { fmtTime } from './timefmt.js';
@@ -50,7 +51,7 @@ async function hashOf(text) {
 async function finished(id) {
   for (const end = Date.now() + 60000; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) {
     const [item] = await chrome.downloads.search({ id });
-    if (!item || item.state === 'interrupted') throw new Error(item?.error === 'USER_CANCELED' ? 'The save was cancelled' : `Chrome stopped the save${item?.error ? ` (${item.error})` : ''}`);
+    if (!item || item.state === 'interrupted') throw new Error(item?.error === 'USER_CANCELED' ? 'The save was cancelled' : `${BROWSER} stopped the save${item?.error ? ` (${item.error})` : ''}`);
     if (item.state === 'complete') return;
   }
   throw new Error('The save didn’t finish');
@@ -72,7 +73,7 @@ export function runAutoBackup({ force = false, now = Date.now() } = {}) {
     if (!info.on) return;
     if (!force && (info.error ? now - info.errorAt < RETRY : now - (info.last || 0) < DAY)) return;
     try {
-      if (!(await chrome.permissions.contains(NEEDS))) throw new Error('Chrome’s OK to save downloads was removed. Turn automatic backups off and on again');
+      if (!(await chrome.permissions.contains(NEEDS))) throw new Error(`${BROWSER}’s OK to save downloads was removed. Turn automatic backups off and on again`);
       const text = await backupText();
       const hash = await hashOf(text);
       if (!force && !info.error && hash === info.hash) return;
@@ -101,7 +102,7 @@ const when = (ts) => {
 };
 /** The line under the switch in Settings. */
 export function backupStatus() {
-  if (info.refused) return 'Chrome didn’t allow it, so automatic backups are still off.';
+  if (info.refused) return `${BROWSER} didn’t allow it, so automatic backups are still off.`;
   if (!info.on) return '';
   const last = info.last ? `Last backup: ${when(info.last)}` : 'No backup made yet';
   return info.error ? `Last try failed: ${info.error}. ${last}.` : `${last}, in Downloads › ${FOLDER}.`;

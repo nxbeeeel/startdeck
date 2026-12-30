@@ -83,7 +83,7 @@ try {
   const checkNow = async () => { await t.ev("[...document.querySelectorAll('.s-section[data-id=about] button')].find((e)=>e.textContent.trim()==='Check now').click()"); await sleep(700); return t.ev("document.querySelector('dialog.ui-pop')?.innerText || ''"); };
   await tab({ tag: `v${VERSION}` }, { fresh: true });
   const hint = await about();
-  check('About no longer says Chrome updates it', /from GitHub/.test(hint) && !/Chrome updates/.test(hint), hint);
+  check('About no longer says Chrome updates it', /from GitHub/.test(hint) && !/(Chrome|Edge) updates/.test(hint), hint);
   // Shown on screen, not only in the page: rows that do not apply stay in the page, hidden.
   const shown = (sel, text) => t.ev(`[...document.querySelectorAll('${sel}')].some((e)=>e.textContent.includes('${text}')&&e.checkVisibility())`);
   const coffee = () => t.ev("(()=>{const a=document.querySelector('#settingsDialog a.coffee');return a.checkVisibility()&&a.querySelector('img').naturalWidth>0&&a.href==='https://buymeacoffee.com/mnabeelca1k'})()");
@@ -111,7 +111,9 @@ try {
   await tab({ tag: 'v99.0.0' }, { fresh: true });
   check('store copy: never asks GitHub, no card', (await asks()) === 0 && (await card()) === '' && (await state()) === null);
   const storeHint = await about();
-  check('store copy: About is unchanged', /Chrome updates Startdeck by itself/.test(storeHint), storeHint);
+  const own = await t.ev("navigator.userAgentData.brands.some((b)=>b.brand==='Microsoft Edge')?'Edge':'Chrome'");
+  check(`store copy: About says ${own} updates it`, storeHint.includes(`${own} updates Startdeck by itself`), storeHint);
+  check('the browser name follows the browser', await t.ev("import(chrome.runtime.getURL('js/browser-name.js')).then((m)=>m.browserName([{brand:'Chromium'},{brand:'Microsoft Edge'}])==='Edge'&&m.browserName([{brand:'Google Chrome'}])==='Chrome'&&m.browserName(undefined)==='Chrome')"));
   check('store copy: no store offer, coffee button still there', !(await shown('.s-section[data-id=about] .s-row', 'Automatic updates')) && await coffee());
   await checkNow();
   check('store copy: Check now uses Chrome, not GitHub', (await asks()) === 0 && (await t.ev("!!document.querySelector('dialog.ui-pop')")));

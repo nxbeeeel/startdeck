@@ -1,4 +1,5 @@
 import { note } from './quiet-errors.js'; // first: keeps handled failures off chrome://extensions
+import { BROWSER } from './browser-name.js';
 import { deskScreen, screenWords, SCREEN_STYLES, DEFAULT_WORDS } from './desk-screen.js';
 import * as store from './store.js';
 import {
@@ -1646,7 +1647,7 @@ const SETTINGS = [
         hint: 'Keeps this page open behind them', onChange: () => renderDock(),
       },
       {
-        type: 'toggle', label: 'Use App Store icons', hint: 'Sharper app icons. Chrome asks you once, for Apple’s search only',
+        type: 'toggle', label: 'Use App Store icons', hint: `Sharper app icons. ${BROWSER} asks you once, for Apple’s search only`,
         get: () => appStoreOn,
         set: (v) => { (v ? access.requestAccess(APP_STORE) : access.dropAccess(APP_STORE)).then(checkAppStore); },
       },
@@ -1833,7 +1834,7 @@ const SETTINGS = [
         type: 'buttons', label: 'Updates',
         hint: () => {
           if (folderInstall) return newRelease ? `Startdeck ${newRelease} is on GitHub` : 'This copy is from GitHub. Startdeck checks there for a new version once a day';
-          return updateReady ? `Startdeck ${updateReady} is ready` : 'Chrome updates Startdeck by itself';
+          return updateReady ? `Startdeck ${updateReady} is ready` : `${BROWSER} updates Startdeck by itself`;
         },
         buttons: [
           { label: 'Check now', onClick: async () => {
@@ -1841,7 +1842,7 @@ const SETTINGS = [
             let r = null;
             try { r = await chrome.runtime.requestUpdateCheck(); } catch { /* a preview */ }
             if (r?.status === 'update_available') { updateReady = r.version || updateReady; showUpdate(); }
-            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Startdeck ${appVersion}` : 'Chrome checks for new versions by itself every few hours.' });
+            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Startdeck ${appVersion}` : `${BROWSER} checks for new versions by itself every few hours.` });
           } },
         ],
       },

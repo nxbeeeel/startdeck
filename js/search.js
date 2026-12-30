@@ -1,3 +1,5 @@
+import { BROWSER } from './browser-name.js';
+
 // Search bar: one box for your apps and the web.
 // Typing shows matching apps; Enter opens the top app, or searches with the
 // chosen service. Shift+Enter always searches. The chosen service is remembered.
@@ -111,7 +113,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function paintEngine() {
     const e = engine();
     engineName.textContent = e.name;
-    engineBtn.title = e.browser ? 'Searching with the search engine set in Chrome' : `Searching with ${e.name}`;
+    engineBtn.title = e.browser ? `Searching with the search engine set in ${BROWSER}` : `Searching with ${e.name}`;
     input.placeholder = root.classList.contains('open') ? e.ph : 'Search';
   }
 
