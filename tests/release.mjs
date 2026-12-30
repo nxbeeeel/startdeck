@@ -84,6 +84,11 @@ try {
   await tab({ tag: `v${VERSION}` }, { fresh: true });
   const hint = await about();
   check('About no longer says Chrome updates it', /from GitHub/.test(hint) && !/Chrome updates/.test(hint), hint);
+  // Shown on screen, not only in the page: rows that do not apply stay in the page, hidden.
+  const shown = (sel, text) => t.ev(`[...document.querySelectorAll('${sel}')].some((e)=>e.textContent.includes('${text}')&&e.checkVisibility())`);
+  const coffee = () => t.ev("(()=>{const a=document.querySelector('#settingsDialog a.coffee');return a.checkVisibility()&&a.querySelector('img').naturalWidth>0&&a.href==='https://buymeacoffee.com/mnabeelca1k'})()");
+  check('About offers the store version', await shown('.s-section[data-id=about] .s-row', 'Automatic updates'));
+  check('Settings shows the coffee button', await coffee());
   await t.ev("localStorage.testAsks=0");
   let pop = await checkNow();
   check('Check now asks even on the same day', (await asks()) === 1 && /latest version/.test(pop), pop);
@@ -107,6 +112,7 @@ try {
   check('store copy: never asks GitHub, no card', (await asks()) === 0 && (await card()) === '' && (await state()) === null);
   const storeHint = await about();
   check('store copy: About is unchanged', /Chrome updates Startdeck by itself/.test(storeHint), storeHint);
+  check('store copy: no store offer, coffee button still there', !(await shown('.s-section[data-id=about] .s-row', 'Automatic updates')) && await coffee());
   await checkNow();
   check('store copy: Check now uses Chrome, not GitHub', (await asks()) === 0 && (await t.ev("!!document.querySelector('dialog.ui-pop')")));
 } catch (e) { check('test run', false, e.stack); }
