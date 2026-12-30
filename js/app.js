@@ -1846,6 +1846,11 @@ const SETTINGS = [
         ],
       },
       {
+        type: 'buttons', label: 'Automatic updates', when: () => folderInstall,
+        hint: 'The Chrome Web Store version updates by itself. Export a backup here first, then import it there',
+        buttons: [{ label: 'Open the store', onClick: () => window.open(release.STORE_PAGE, '_blank', 'noopener') }],
+      },
+      {
         type: 'custom',
         render: (el) => { el.innerHTML = '<div class="s-hint">Startdeck is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence). Photos on Unsplash: Mountains by Daniel Leone, Dark desk by Dillon Shook, Quiet desk by Suleman Serwar, Concrete by Mike Hindle, City lights by Leo Okuyama.</div>'; },
       },

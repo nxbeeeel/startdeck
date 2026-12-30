@@ -13,6 +13,8 @@ Free and open source. No account, no ads, no tracking.</p>
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
+<p align="center"><a href="https://buymeacoffee.com/mnabeelca1k"><img src="assets/buy-me-a-coffee.png" alt="Buy me a coffee" height="44"></a></p>
+
 <br>
 
 ## Why Startdeck
@@ -83,7 +85,9 @@ Prayer times are worked out on your computer, with the calculation method and As
 
 ## Install
 
-**The easiest way** will be the Chrome Web Store. Startdeck is waiting for review there. Until it is approved, you can add it from GitHub in about two minutes. Chrome does not allow one click installs from GitHub, so there are a few steps.
+**The easiest way:** [add Startdeck from the Chrome Web Store](https://chromewebstore.google.com/detail/plmjnjdimmopoocjgieifcgonmhkkjmd). Chrome then keeps it up to date by itself.
+
+You can also load it from GitHub in about two minutes. That copy does not update by itself.
 
 <p align="center"><a href="https://github.com/nxbeeeel/startdeck/releases/latest/download/startdeck.zip"><img src="https://img.shields.io/badge/Download%20Startdeck-startdeck.zip-1f6feb?style=for-the-badge" alt="Download startdeck.zip" height="56"></a></p>
 
@@ -95,7 +99,7 @@ Prayer times are worked out on your computer, with the calculation method and As
 
 **To update without losing your settings:** export a backup (Settings, turn on **Advanced**, **Backup**, **Export**). Download the new startdeck.zip and unzip it. Copy everything in the new Startdeck folder into your old one, replacing files. Then press the reload button on Startdeck in `chrome://extensions`. Do not press **Remove** and do not move the folder.
 
-Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for a newer version at most once a day and shows a note when there is one. A Chrome Web Store copy updates by itself and does not do this.
+Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for a newer version at most once a day and shows a note when there is one. A Chrome Web Store copy updates by itself and does not do this. To move to it, export a backup, add Startdeck from the store, import the backup there, then turn off the GitHub copy.
 
 <details>
 <summary><b>Something went wrong?</b></summary>
@@ -160,7 +164,6 @@ A backup file includes your notes, weather and prayer places, jamaat times, habi
 
 ## What's next
 
-- Get listed on the Chrome Web Store
 - More ideas from the people who use it
 
 These are plans, not promises. Have a better idea? [Tell us](https://github.com/nxbeeeel/startdeck/issues/new/choose).
