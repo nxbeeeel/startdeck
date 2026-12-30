@@ -1855,6 +1855,14 @@ const SETTINGS = [
         buttons: [{ label: 'Open the store', onClick: () => window.open(release.STORE_PAGE, '_blank', 'noopener') }],
       },
       {
+        type: 'buttons', label: 'Startdeck is open source',
+        buttons: [
+          { label: 'Source code on GitHub', onClick: () => window.open('https://github.com/nxbeeeel/startdeck', '_blank', 'noopener') },
+          { label: 'Report a problem', onClick: () => window.open('https://github.com/nxbeeeel/startdeck/issues', '_blank', 'noopener') },
+          { label: 'Rate it in the store', onClick: () => window.open(release.STORE_PAGE + '/reviews', '_blank', 'noopener') },
+        ],
+      },
+      {
         type: 'buttons', label: 'Setup',
         hint: 'Pick apps, a wallpaper and widgets again. Nothing is removed unless you untick it',
         buttons: [{ label: 'Run setup again', onClick: () => runSetup({ again: true }) }],
@@ -1991,6 +1999,12 @@ async function runSetup({ again = false } = {}) {
     });
   } catch (e) { note('Setup could not open', e); }
 }
+
+/* ---------- share (js/share.js, fetched only when asked for) ---------- */
+const share = () => import('./share.js').then((m) => m.openShare()).catch((e) => note('Share could not open', e));
+$('#shareBtn').addEventListener('click', share);
+$('#shareLine .share-go').addEventListener('click', share);
+$('#shareLine .share-x').addEventListener('click', () => { $('#shareLine').hidden = true; store.set({ noshare: true }); });
 
 function initSettings() {
   settingsUI = buildSettings($('#settingsBody'), SETTINGS, {
@@ -3138,7 +3152,7 @@ async function renderAccess(el) {
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
-  const got = await store.get(['state', 'setup']);
+  const got = await store.get(['state', 'setup', 'noshare']);
   const brandNew = !got.state?.profiles && !got.setup; // never set up here: offer the first-minute setup
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
@@ -3162,6 +3176,7 @@ async function boot() {
   await renderContinue().catch(() => {});
   showWidgetsFirst();
   if (brandNew) runSetup();
+  $('#shareLine').hidden = !!got.noshare;
   refreshWeather();
   addGoogleFolder();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
@@ -3181,6 +3196,7 @@ async function boot() {
   notesFromHash();
   // Keep several open tabs in sync, and pick up Prime Video progress live.
   store.onChange(async (changes) => {
+    if (changes.noshare) $('#shareLine').hidden = !!changes.noshare.newValue;
     if (changes['upd:ready']?.newValue) readUpdates();
     if (Object.keys(changes).some((k) => k.startsWith('watch:') && k !== 'watch:netflix-art')) renderContinue();
     if (!changes.state || selfWrite) return;

@@ -80,6 +80,7 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Search** | Find your apps or search the web from one box. Use the search engine set in Chrome, or pick another, such as Google, DuckDuckGo, Claude, ChatGPT or Perplexity. |
 | **Sums and units** | Type a sum such as `12% of 340`, or `5 miles in km`, and the answer shows above the search bar. Click it to copy. Enter still searches. No currencies, as those need live rates. |
 | **First-minute setup** | A new install offers three short steps: pick apps, a wallpaper and up to three widgets. Skip it any time, or run it again from Settings, About. |
+| **Share** | Send Startdeck to a friend from the corner of the new tab or from Settings. Close the corner line and it stays closed. |
 | **Modes** | Chill and Work each keep their own apps, widgets, wallpaper and clock. Turn on **Separate setups** to give each its own app bar and night mode settings too. |
 | **Clock** | Change its position and size, and use 12 or 24-hour time. Turn on **Advanced** for weight, colour, fade or a small clock in the top bar. |
 | **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. Turn on **Change every day** to rotate through the ones you tick; it is off until you turn it on. |
@@ -97,6 +98,9 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Notes** | A notes app that opens over the page. Star a note to keep it at the top. |
 | **Keep watching** | Go back to what you were watching on Prime Video, Netflix and JioHotstar, after you allow each one. |
 | **Backup** | Save your apps, widgets, notes and settings to a file and bring them back on another computer. Turn on automatic backups to save one to your Downloads folder, up to once a day when something changes. |
+
+## Share
+Know someone who would like it? Send them the [Chrome Web Store page](https://chromewebstore.google.com/detail/plmjnjdimmopoocjgieifcgonmhkkjmd).
 
 ## Install
 
@@ -203,6 +207,7 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/search.js` | The search box |
 | `js/answers.js` | Sums and unit changes |
 | `js/first-setup.js` | The first-minute setup |
+| `js/share.js` | The share card |
 | `js/notes.js` | Notes |
 | `js/bookmarks-widget.js` | The Bookmarks widget |
 | `js/habit-widget.js` | Habits |
@@ -221,6 +226,7 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `tests/prayer.mjs` | Checks the prayer time calculations |
 | `tests/answers.mjs` | Checks sums and unit changes |
 | `tests/setup.mjs` | Checks the first-minute setup |
+| `tests/share.mjs` | Checks sharing |
 
 </details>
 

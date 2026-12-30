@@ -39,6 +39,7 @@ Some features need the internet. They contact these services directly from your 
 | Custom icon from a link | That link's website | A normal image request |
 | Keep watching, if you turn it on | Prime Video and Amazon, Netflix or JioHotstar | Page requests for titles and pictures, made while you are signed in there |
 | New version check, only if you installed from GitHub (at most once a day, and when you press Check now) | GitHub (api.github.com) | A plain request for the newest release number. No Startdeck data is sent. GitHub sees what any web request shows, such as your IP address |
+| Share, only when you click a place | WhatsApp, X, LinkedIn or your email app | A short line about Startdeck and its store link |
 | Search | Your browser's search engine, or the service you pick | What you search for |
 | Widgets you connect | GitHub, GitLab, Jira, Pinterest, Gmail or your calendar's site | The request needed to show the widget |
 
