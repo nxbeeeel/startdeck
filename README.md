@@ -59,6 +59,19 @@ Prayer times are worked out on your computer, with the calculation method and As
 
 <br>
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/your-day.webp" width="100%" alt="Your day, in view: a to-do list, a focus timer, daily habits and a calendar, with made-up examples."><br><b>Your day, in view</b><br>To-dos, habits, a focus timer and your calendar.</td>
+<td width="50%" valign="top"><img src="docs/quick-to-do.webp" width="100%" alt="Think of it, type it, keep it: the search bar with book train tickets typed in, ready to search the web or add to the to-do list."><br><b>Type it once</b><br>Press Command (or Ctrl) and Enter to turn a search into a to-do.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/jamaat-times.webp" width="100%" alt="Prayer times for your city: calculated times for London beside made-up jamaat times."><br><b>Jamaat times beside the calculated ones</b><br>Type in your mosque’s times. The ones shown are made up.</td>
+<td width="50%" valign="top"><img src="docs/work-and-chill.webp" width="100%" alt="Work and time off, one click apart: the Chill page at dusk next to the Work page with a dark desk."><br><b>Chill and Work, side by side</b><br>Each keeps its own apps, widgets and wallpaper.</td>
+</tr>
+</table>
+
+<br>
+
 ## Features
 
 | | |
