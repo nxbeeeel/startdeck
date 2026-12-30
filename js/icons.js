@@ -37,6 +37,12 @@ export const SOURCE_LABEL = {
   letter: 'Letter tile',
 };
 
+/** Only web links: what a backup file or a feed gives us may say javascript: or worse. */
+export function isSafeUrl(url) {
+  if (typeof url !== 'string') return false;
+  try { return /^https?:$/.test(new URL(url).protocol); } catch { return false; }
+}
+
 export function normalizeUrl(input) {
   let s = String(input || '').trim();
   if (!s) throw new Error('Enter a link');

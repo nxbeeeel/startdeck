@@ -3,7 +3,7 @@ import { BROWSER } from './browser-name.js';
 import { deskScreen, screenWords, SCREEN_STYLES, DEFAULT_WORDS } from './desk-screen.js';
 import * as store from './store.js';
 import {
-  normalizeUrl, prettyName, scanPage, resolveIcon, APP_STORE, resolveLocalIcon,
+  isSafeUrl, normalizeUrl, prettyName, scanPage, resolveIcon, APP_STORE, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
 import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
@@ -298,7 +298,7 @@ function freshState() {
 // Older versions had "Person 1 / Person 2" profiles: turn them into Chill / Work,
 // keeping every app (anything from extra profiles goes into Work).
 function migrate(st) {
-  if (st.v >= 2 && MODES.every((m) => st.profiles.some((p) => p.id === m.id))) return st;
+  if (st.v >= 2 && st.profiles?.length) return st;
   const old = st.profiles || [];
   const chillApps = old[0]?.apps || [];
   const workApps = old.slice(1).flatMap((p) => p.apps || []);
@@ -906,6 +906,20 @@ dock.addEventListener('dragend', () => {
 
 const menu = $('#menu');
 let menuApp = null;
+const otherModes = () => (modesOn() ? state.profiles.filter((p) => p.id !== state.activeProfile).map((p) => ({ id: p.id, name: p.name })) : []);
+function menuItem(act, text, mode) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.setAttribute('role', 'menuitem');
+  b.dataset.act = act; b.textContent = text;
+  if (mode) b.dataset.mode = mode;
+  return b;
+}
+// Fill the menu's "Move to" spot. `only` hides everything else, so the list of modes takes the menu's place.
+function showMenuModes(items, only = false) {
+  const box = $('#menuModes');
+  box.replaceChildren(...items);
+  for (const el of menu.children) if (el !== box) el.hidden = only;
+}
 dock.addEventListener('contextmenu', (e) => {
   const t = e.target.closest('.tile[data-id]');
   if (!t) return;
@@ -915,8 +929,9 @@ dock.addEventListener('contextmenu', (e) => {
   const idx = apps.indexOf(menuApp);
   menu.querySelector('[data-act="left"]').disabled = idx === 0;
   menu.querySelector('[data-act="right"]').disabled = idx === apps.length - 1;
-  const other = state.profiles.find((p) => p.id !== state.activeProfile);
-  menu.querySelector('[data-act="swap-mode"]').textContent = `Move to ${other.name}`;
+  // Other modes: "Move to Work" when there's one, "Move to…" (then pick) when there are several.
+  const others = otherModes();
+  showMenuModes(others.length > 1 ? [menuItem('move-to', 'Move to…')] : others.map((m) => menuItem('swap-mode', `Move to ${m.name}`, m.id)));
   menu.hidden = false;
   const { innerWidth: W, innerHeight: H } = window;
   const mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -930,8 +945,20 @@ document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.cont
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) closeMenu(); });
 window.addEventListener('blur', closeMenu);
 menu.addEventListener('click', async (e) => {
-  const act = e.target.closest('button')?.dataset.act;
+  const button = e.target.closest('button');
+  const act = button?.dataset.act;
   if (!act || !menuApp) return;
+  if (act === 'move-to') {
+    // Swap the menu for the list of modes, in place. It sits above the pointer, so its bottom edge stays put.
+    const bottom = menu.getBoundingClientRect().bottom;
+    const title = document.createElement('div');
+    title.className = 'ctx-title'; title.textContent = 'Move to';
+    showMenuModes([title, ...otherModes().map((m) => menuItem('swap-mode', m.name, m.id))], true);
+    const mh = menu.offsetHeight;
+    menu.style.top = Math.max(8, Math.min(bottom - mh, window.innerHeight - mh - 8)) + 'px';
+    menu.querySelector('[data-act="swap-mode"]')?.focus();
+    return;
+  }
   closeMenu();
   const apps = profile().apps;
   const i = apps.indexOf(menuApp);
@@ -955,7 +982,8 @@ menu.addEventListener('click', async (e) => {
       break;
     }
     case 'swap-mode': {
-      const other = state.profiles.find((p) => p.id !== state.activeProfile);
+      const other = state.profiles.find((p) => p.id === button.dataset.mode && p.id !== state.activeProfile);
+      if (i < 0 || !other) break;
       apps.splice(i, 1);
       other.apps.push(menuApp);
       save(); renderDock();
@@ -1948,7 +1976,8 @@ function checkBackup(data) {
     if (!obj(p) || typeof p.id !== 'string' || !p.id || p.id.length > 60) throw new Error('bad mode');
     if (p.apps != null && !Array.isArray(p.apps)) throw new Error('bad apps');
     if (p.widgets != null && !Array.isArray(p.widgets)) throw new Error('bad widgets');
-    p.apps = (p.apps || []).filter((a) => obj(a) && typeof a.id === 'string' && typeof a.url === 'string');
+    p.apps = (p.apps || []).filter((a) => obj(a) && typeof a.id === 'string' && (a.builtin === 'notes' || isSafeUrl(a.url)));
+    for (const a of p.apps) if (a.builtin === 'notes') a.url = NOTES_URL;
     // Unknown widget types are skipped so the rest of the backup still imports.
     p.widgets = (p.widgets || []).filter((w) => obj(w) && typeof w.id === 'string' && typeof w.type === 'string' && isKnownWidget(w.type));
     if (typeof p.name !== 'string') p.name = p.id;
@@ -2970,7 +2999,7 @@ const widgets = createWidgetLayer({
   apps: { all: () => profile().apps, onBar: barApps, icon: iconSrc, changed: () => renderDock() },
   // The other modes, for a widget's right-click "Move to …".
   modes: {
-    others: () => (modesOn() ? state.profiles.filter((p) => p.id !== state.activeProfile).map((p) => ({ id: p.id, name: p.name })) : []),
+    others: otherModes,
     listOf: (id) => { const p = state.profiles.find((x) => x.id === id); return p ? (p.widgets = p.widgets || []) : null; },
   },
   // Imaginary rounded rectangle: under the mode switcher, above the Keep watching cards and bar.

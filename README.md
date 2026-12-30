@@ -162,7 +162,7 @@ Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for
 
 Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. A copy installed from GitHub also checks GitHub for a newer version. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, countdown names and dates, your quotes and Keep watching history, so keep it somewhere safe. Your own photos, sign-ins, private calendar address and bookmarks are left out.
+A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, countdown names and dates and your quotes, so keep it somewhere safe. Your own photos, Keep watching history, sign-ins, private calendar address and bookmarks are left out.
 
 <details>
 <summary><b>What each Chrome permission is for</b></summary>
