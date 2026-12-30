@@ -28,6 +28,10 @@ try {
   await t.shot('topbar-settings');
   await reload({ widgetsButton: true, nightButton: true, minimalUI: true });
   await sleep(1200);
+  // A screen with nothing to point with (GitHub's test machines say so) keeps the controls in view.
+  if (await t.ev("matchMedia('(hover: none)').matches")) check('with no mouse, the controls stay in view', await see(t, '.top-actions') === 1 && await see(t, '.dock-fixed') === 1);
+  // Take that rule out, so the hiding itself is checked on every machine.
+  await t.ev("for(const sheet of document.styleSheets)for(let i=sheet.cssRules.length-1;i>=0;i--)if(sheet.cssRules[i].media?.mediaText==='(hover: none)'&&/minimal/.test(sheet.cssRules[i].cssText))sheet.deleteRule(i)"); await sleep(3200);
   check('minimal look hides the top bar, Settings and +', await see(t, '.top-actions') === 0 && await see(t, '#profiles') === 0 && await see(t, '.dock-fixed') === 0);
   await t.shot('minimal');
   await t.ev("document.querySelector('#nightBtn').focus({focusVisible:true})"); await sleep(500);
