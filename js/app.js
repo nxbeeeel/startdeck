@@ -45,6 +45,7 @@ const DEFAULT_SETTINGS = {
   showAdvanced: false,
   widgetsShown: true,      // top-right button shows / hides widgets
   widgetsButton: true,     // top bar: show that button
+  googleApps: false,       // top bar: the Google apps button
   laterOn: false,          // "Save for later": its button and the right-click menu (background.js)
   nightButton: true,       // top bar: show the night mode button
   minimalUI: false,        // hide the top bar, Settings and + until the mouse is over them
@@ -84,6 +85,7 @@ const watchKey = (id) => 'watch:' + id;
 // its place in fitTopbar's list of what goes first in narrow windows.
 const TOP_BUTTONS = [
   { id: 'later', setting: 'laterOn', name: 'Saved for later' }, // off until turned on: its own switch below
+  { id: 'gapps', setting: 'googleApps', name: 'Google apps', hint: 'A menu of Drive, Gmail and more. Google is only contacted when you open it' },
   { id: 'widgets', setting: 'widgetsButton', name: 'Widgets', hint: 'Shows or hides all your widgets' },
   { id: 'night', setting: 'nightButton', name: 'Night mode', hint: 'Dims the wallpaper' },
 ];
@@ -100,6 +102,7 @@ async function setLaterOn(on) {
     await chrome.permissions.remove({ permissions: ['contextMenus'] }).catch(() => {});
   }
 }
+const openGoogleApps = async () => (await import('./google-apps.js')).toggleGoogleApps();
 const openLater = async () => (await import('./later-panel.js')).toggleLater({ newTab: () => !!state.settings.appsNewTab });
 const watchAllowed = new Set(); // services Chrome lets us read (Settings → Keep watching)
 async function readWatchAllowed() {
@@ -276,6 +279,7 @@ function applyTypeStyle() {
   document.body.classList.toggle('clock-mini', !!st.clockMini);
   for (const b of TOP_BUTTONS) document.body.classList.toggle(`off-${b.id}`, st[b.setting] === false);
   $('#laterBtn').hidden = !st.laterOn; // hidden in the page itself, so it never flashes for those without it
+  $('#gappsBtn').hidden = !st.googleApps;
   document.body.classList.toggle('minimal', !!st.minimalUI);
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
@@ -469,7 +473,7 @@ function renderProfiles() {
 // 2. the small clock drops the date,
 // 3. the night button goes, then 4. the widgets button, and the small clock moves to the right end.
 // The small clock stays centred until then.
-const TB_CLASSES = ['tb-compact', 'tb-no-date', 'tb-no-later', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right'];
+const TB_CLASSES = ['tb-compact', 'tb-no-date', 'tb-no-later', 'tb-no-gapps', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right'];
 function fitTopbar() {
   const body = document.body, nav = $('#profiles'), time = $('.time');
   if (!state || !time) return;
@@ -490,7 +494,7 @@ function fitTopbar() {
   const withDate = mini ? span([...time.children]) : 0;
   const timeOnly = mini ? span([clockEl]) : 0;
   // each step gives up one more thing than the one before
-  const steps = ['tb-compact', ...(mini ? ['tb-no-date'] : []), 'tb-no-later', 'tb-no-night', 'tb-no-widgets'];
+  const steps = ['tb-compact', ...(mini ? ['tb-no-date'] : []), 'tb-no-later', 'tb-no-gapps', 'tb-no-night', 'tb-no-widgets'];
   const levels = [[], ...steps.map((_, i) => steps.slice(0, i + 1))];
   if (mini) levels[levels.length - 1].push('tb-clock-right');
   const fits = (lv) => {
@@ -584,6 +588,7 @@ function applyWidgetsShown() {
   b.setAttribute('aria-label', b.title);
 }
 $('#laterBtn').addEventListener('click', openLater);
+$('#gappsBtn').addEventListener('click', openGoogleApps);
 $('#widgetsBtn').addEventListener('click', () => {
   state.settings.widgetsShown = state.settings.widgetsShown === false;
   applyWidgetsShown();
@@ -1715,6 +1720,10 @@ const SETTINGS = [
         when: () => state.settings.nightButton === false, onChange: () => applyNight(),
       },
       {
+        type: 'buttons', label: 'Google apps menu', when: () => !!state.settings.googleApps,
+        buttons: [{ label: 'Open', onClick: () => { closeSettings(); openGoogleApps(); } }],
+      },
+      {
         type: 'toggle', label: 'Save for later', hint: () => `Adds “Save for later” to the right-click menu, and a button here for what you saved. ${BROWSER} asks you once`,
         get: () => !!state.settings.laterOn, set: (v) => { setLaterOn(v); },
       },
@@ -2054,6 +2063,7 @@ function checkBackup(data) {
   for (const [k, v] of Object.entries(data)) {
     if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
   }
+  if (Array.isArray(data['gapps:favs'])) out['gapps:favs'] = data['gapps:favs'].filter((n) => typeof n === 'string').slice(0, 100);
   if (Array.isArray(data.later)) out.later = data.later.filter((x) => obj(x) && isSafeUrl(x.url)).slice(0, 200);
   return out;
 }
