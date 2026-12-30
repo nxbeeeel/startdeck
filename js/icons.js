@@ -479,8 +479,11 @@ export async function resolveLocalIcon(pageUrl, { page = null, name = '', afterO
 
   // 5. Favicon.
   // Shown straight from Google's icon service: copying it would need access to google.com.
-  const g = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-  if (await probeHotlink(g, 32)) return { kind: 'remote', url: g, source: 'favicon', retry };
+  // Asked by name first; a few sites (web.whatsapp.com) are only known by their full address.
+  for (const d of [domain, `https://${domain}`]) {
+    const g = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=128`;
+    if (await probeHotlink(g, 32)) return { kind: 'remote', url: g, source: 'favicon', retry };
+  }
   if (hasChrome) {
     const u = new URL(chrome.runtime.getURL('/_favicon/'));
     u.searchParams.set('pageUrl', pageUrl);

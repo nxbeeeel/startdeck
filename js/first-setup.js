@@ -19,6 +19,10 @@ dialog.add-sheet.setup::backdrop { background: rgba(0, 6, 8, .15); backdrop-filt
 .su-sets { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .su-sets .s-seg { display: inline-flex; }
 .su-sets button { padding: 5px 11px; font-size: 12px; }
+/* Ticked apps stay bright with a ring; the others step back. */
+.setup .pop-item.added .pop-icon { opacity: 1; outline: 2px solid #fff; outline-offset: 2px; }
+.setup .pop-item:not(.added) .pop-icon { opacity: .55; }
+.setup .pop-item:not(.added):hover .pop-icon { opacity: .85; }
 .setup .wall-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 3px; }
 .setup .wall-item[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff; }
 .setup .widget-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; padding: 2px; }
@@ -79,7 +83,7 @@ export function openSetup(ctx) {
     step = n;
     $('.su-step').textContent = `Step ${n + 1} of ${STEPS.length}`;
     $('h2').textContent = STEPS[n].title;
-    const goes = mode && n !== 1 ? ` This sets up ${mode}. Other modes don’t change.` : '';
+    const goes = mode && n === 0 ? ` This sets up ${mode}. Other modes don’t change.` : '';
     $('.su-sub').textContent = STEPS[n].sub + goes;
     d.querySelectorAll('[data-step]').forEach((el) => { el.hidden = Number(el.dataset.step) !== n; });
     $('.su-back').hidden = n === 0;

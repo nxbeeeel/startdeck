@@ -42,7 +42,11 @@ try {
   check('focus starts inside it', await t.ev("!!document.activeElement?.closest('dialog.setup')"));
   await press(t, '.setup .pop-item[data-host="instagram.com"]');
   await press(t, '.setup .pop-item[data-host="netflix.com"]');
-  await sleep(900); await t.shot('setup-1-apps');
+  await sleep(900);
+  const look = (h) => t.ev(`getComputedStyle(document.querySelector('.setup .pop-item[data-host="${h}"] .pop-icon')).opacity`);
+  check('ticked apps are bright, the others step back', Number(await look('youtube.com')) === 1 && Number(await look('netflix.com')) < 0.8);
+  check('WhatsApp has a picture, not the tiny globe', await t.until(`document.querySelector('.setup .pop-item[data-host="web.whatsapp.com"] img').naturalWidth > 16`));
+  await t.until("[...document.querySelectorAll('.setup .pop-item img')].every((i)=>i.complete&&i.naturalWidth>0)"); await sleep(1500); await t.shot('setup-1-apps');
   let st = await state(t);
   const apps = () => st.profiles[0].apps.map((a) => a.name).join();
   check('ticking adds, unticking takes away', /Instagram/.test(apps()) && !/Netflix/.test(apps()), apps());
@@ -63,6 +67,7 @@ try {
   check('up to three widgets', types() === 'calendar,capture,todo', types());
   check('Work keeps its own', !(st.profiles[1].widgets || []).length && st.profiles[1].wallpaper === 'desk' && st.profiles[1].apps.some((a) => a.name === 'Gmail'));
   check('the last button is Start', (await t.ev("document.querySelector('.su-next').textContent")) === 'Start');
+  check('which mode it sets up is said once, on step 1', !/This sets up/.test(await t.ev("document.querySelector('.su-sub').textContent")));
   await press(t, '.su-next');
   check('Start closes it for good', !(await t.ev(SHOWN)) && (await mark(t)) === 'done');
   check('no permission was asked for', (await perms(t)) === before);

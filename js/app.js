@@ -1369,8 +1369,15 @@ async function renderPopular({ fan = false, grid = $('#popGrid'), sets = $('#pop
     b.querySelector('.pop-name').textContent = name;
     const img = b.querySelector('img');
     img.referrerPolicy = 'strict-origin-when-cross-origin';
-    img.src = hit ? popSrc(hit) : `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
-    img.onerror = () => { img.onerror = null; img.parentElement.classList.add('full'); img.src = letterTile(name); };
+    const stand = () => { img.onload = img.onerror = null; img.parentElement.classList.add('full'); img.src = letterTile(name); };
+    const guess = (d) => `https://www.google.com/s2/favicons?domain=${d}&sz=64`;
+    img.onerror = stand;
+    // Google answers "no icon" with a tiny globe: ask once by full address, then use a letter.
+    if (!hit) img.onload = () => {
+      if (img.naturalWidth > 16) return;
+      if (img.src === guess(host)) img.src = guess(`https://${host}`); else stand();
+    };
+    img.src = hit ? popSrc(hit) : guess(host);
     if (!popFresh(saved)) queuePopIcon(name, url, host);
     b.addEventListener('click', async () => {
       if (b.classList.contains('added')) {
