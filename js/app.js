@@ -2053,6 +2053,7 @@ function checkBackup(data) {
     // Unknown widget types are skipped so the rest of the backup still imports.
     p.widgets = (p.widgets || []).filter((w) => obj(w) && typeof w.id === 'string' && typeof w.type === 'string' && isKnownWidget(w.type));
     if (typeof p.name !== 'string') p.name = p.id;
+    for (const w of p.widgets) if (w.type === 'ghrepo' && w.data) delete w.data.token; // a token is never kept on a widget
   }
   if (st.settings != null && !obj(st.settings)) throw new Error('bad settings');
   if (!st.profiles.some((p) => p.id === st.activeProfile)) st.activeProfile = st.profiles[0].id;
