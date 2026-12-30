@@ -78,6 +78,8 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | --- | --- |
 | **Apps** | Paste a link and Startdeck finds the name and icon. Drag to reorder. Show your apps as a bar or a drawer. |
 | **Search** | Find your apps or search the web from one box. Use the search engine set in Chrome, or pick another, such as Google, DuckDuckGo, Claude, ChatGPT or Perplexity. |
+| **Sums and units** | Type a sum such as `12% of 340`, or `5 miles in km`, and the answer shows above the search bar. Click it to copy. Enter still searches. No currencies, as those need live rates. |
+| **First-minute setup** | A new install offers three short steps: pick apps, a wallpaper and up to three widgets. Skip it any time, or run it again from Settings, About. |
 | **Modes** | Chill and Work each keep their own apps, widgets, wallpaper and clock. Turn on **Separate setups** to give each its own app bar and night mode settings too. |
 | **Clock** | Change its position and size, and use 12 or 24-hour time. Turn on **Advanced** for weight, colour, fade or a small clock in the top bar. |
 | **Wallpapers** | Five built in, or your own photo. Add blur if you want it softer. Turn on **Change every day** to rotate through the ones you tick; it is off until you turn it on. |
@@ -199,6 +201,8 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/app.js` | Settings, app bar, wallpapers, clock and modes |
 | `js/widgets*.js`, `js/team-widgets.js` | The widgets |
 | `js/search.js` | The search box |
+| `js/answers.js` | Sums and unit changes |
+| `js/first-setup.js` | The first-minute setup |
 | `js/notes.js` | Notes |
 | `js/bookmarks-widget.js` | The Bookmarks widget |
 | `js/habit-widget.js` | Habits |
@@ -215,6 +219,8 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `tests/extras.mjs` | Checks prayer times, daily wallpaper, countdown, quotes and Start over |
 | `tests/release.mjs` | Checks the new version notice for GitHub copies |
 | `tests/prayer.mjs` | Checks the prayer time calculations |
+| `tests/answers.mjs` | Checks sums and unit changes |
+| `tests/setup.mjs` | Checks the first-minute setup |
 
 </details>
 

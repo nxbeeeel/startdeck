@@ -1203,8 +1203,7 @@ function pumpPop() {
         const { bare, ...icon } = res;
         popIcons[host] = { at: Date.now(), icon, bare: bare || '' };
         savePopIcons();
-        const img = $('#popGrid').querySelector(`[data-host="${host}"] img`);
-        if (img) { img.src = bare || popSrc(icon); img.parentElement.classList.add('full'); }
+        for (const img of document.querySelectorAll(`.pop-grid [data-host="${host}"] img`)) { img.src = bare || popSrc(icon); img.parentElement.classList.add('full'); }
       })
       .catch(() => {})
       .finally(() => { popRunning--; popPending.delete(host); pumpPop(); });
@@ -1333,21 +1332,19 @@ $('#asAdd').addEventListener('submit', async (e) => {
   await renderDock();
 });
 
-async function renderPopular({ fan = false } = {}) {
-  const sets = $('#popSets');
+async function renderPopular({ fan = false, grid = $('#popGrid'), sets = $('#popSets') } = {}) {
   sets.innerHTML = '';
   for (const [id, label] of [['chill', 'Chill picks'], ['work', 'Work picks']]) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
     b.setAttribute('aria-checked', String(popSet === id));
-    b.addEventListener('click', () => { if (popSet === id) return; popSet = id; renderPopular({ fan: true }); });
+    b.addEventListener('click', () => { if (popSet === id) return; popSet = id; renderPopular({ fan: true, grid, sets }); });
     sets.append(b);
   }
   $('#popTitle').textContent = modesOn() ? `Popular apps · adding to ${profile().name}` : 'Popular apps';
   const have = new Map(profile().apps.map((a) => [hostOf(a.url), a]));
   const cache = await loadPopIcons();
-  const grid = $('#popGrid');
   grid.innerHTML = '';
   grid.append(notesPopItem());
   for (const [name, url] of POPULAR[popSet]) {
@@ -1852,6 +1849,11 @@ const SETTINGS = [
         buttons: [{ label: 'Open the store', onClick: () => window.open(release.STORE_PAGE, '_blank', 'noopener') }],
       },
       {
+        type: 'buttons', label: 'Setup',
+        hint: 'Pick apps, a wallpaper and widgets again. Nothing is removed unless you untick it',
+        buttons: [{ label: 'Run setup again', onClick: () => runSetup() }],
+      },
+      {
         type: 'custom',
         render: (el) => { el.innerHTML = '<div class="s-hint">Startdeck is based on <a href="https://github.com/rahul-codes-insta/better-tab" target="_blank" rel="noopener">BetterTab</a> by Rahul Codes (MIT licence). Photos on Unsplash: Mountains by Daniel Leone, Dark desk by Dillon Shook, Quiet desk by Suleman Serwar, Concrete by Mike Hindle, City lights by Leo Okuyama.</div>'; },
       },
@@ -1952,6 +1954,34 @@ async function importBackup(file) {
   }
   await store.set(data);
   location.reload();
+}
+
+/* ---------- first-minute setup (js/first-setup.js, fetched only when it is shown) ---------- */
+async function runSetup() {
+  try {
+    const { openSetup } = await import('./first-setup.js');
+    closeSettings();
+    setDrawer(false);
+    popSet = state.activeProfile === 'work' ? 'work' : 'chill';
+    openSetup({
+      modeName: () => (modesOn() ? profile().name : ''),
+      renderApps: (grid, sets) => renderPopular({ grid, sets }),
+      wallpapers: () => Object.entries(BUILTINS).map(([id, b]) => ({ id, name: b.name, thumb: b.thumb })),
+      wallpaper: () => profile().wallpaper || 'builtin',
+      useWallpaper,
+      widgetInfo: (type) => WIDGET_TYPES[type],
+      widgetList: () => (profile().widgets = profile().widgets || []),
+      addWidget: (type) => {
+        if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); save(); }
+        widgets.add(type);
+      },
+      removeWidgets: (type) => {
+        profile().widgets = profile().widgets.filter((w) => w.type !== type);
+        save();
+        widgets.render();
+      },
+    });
+  } catch (e) { note('Setup could not open', e); }
 }
 
 function initSettings() {
@@ -3100,7 +3130,8 @@ async function renderAccess(el) {
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
-  const got = await store.get('state');
+  const got = await store.get(['state', 'setup']);
+  const brandNew = !got.state?.profiles && !got.setup; // never set up here: offer the first-minute setup
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
   if (state !== got.state || firstNotes || rolledDaily) await store.set({ state });
@@ -3122,6 +3153,7 @@ async function boot() {
   // The widgets' area ends above the bar and Keep watching: lay them out once those are drawn.
   await renderContinue().catch(() => {});
   showWidgetsFirst();
+  if (brandNew) runSetup();
   refreshWeather();
   addGoogleFolder();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
