@@ -10,7 +10,7 @@ async function chrome(extDir) {
   const prof = mkdtempSync(path.join(tmpdir(), 'sd-prof-')), dl = mkdtempSync(path.join(tmpdir(), 'sd-dl-'));
   mkdirSync(path.join(prof, 'Default'));
   writeFileSync(path.join(prof, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dl, prompt_for_download: false }, savefile: { default_directory: dl } }));
-  const c = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const c = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean), '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   let id = 0, buf = ''; const wait = new Map(), errors = [];
   c.stdio[4].on('data', (d) => {
     buf += d; let i;
