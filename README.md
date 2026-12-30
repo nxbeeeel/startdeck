@@ -5,7 +5,7 @@
 <p align="center"><b>A calm new tab page for Chrome, with your apps, widgets, notes and search in one place.</b><br>
 Free and open source. No account, no ads, no tracking.</p>
 
-<p align="center"><a href="https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd"><img src="https://img.shields.io/badge/Add%20to%20Chrome-Chrome%20Web%20Store-1a73e8?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add Startdeck to Chrome from the Chrome Web Store" height="44"></a> &nbsp; <a href="https://buymeacoffee.com/mnabeelca1k"><img src="assets/buy-me-a-coffee.png" alt="Buy me a coffee" height="44"></a></p>
+<p align="center"><a href="https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd"><img src="docs/add-to-chrome.svg" alt="Add Startdeck to Chrome from the Chrome Web Store" height="44"></a> &nbsp; <a href="https://buymeacoffee.com/mnabeelca1k"><img src="assets/buy-me-a-coffee.png" alt="Buy me a coffee" height="44"></a></p>
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;&nbsp;
@@ -87,7 +87,7 @@ Prayer times are worked out on your computer, with the calculation method and As
 
 **The easiest way** is the [Chrome Web Store](https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd). Press **Add to Chrome**, then open a new tab. Chrome keeps it up to date by itself.
 
-<p align="center"><a href="https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd"><img src="https://img.shields.io/badge/Add%20to%20Chrome-Chrome%20Web%20Store-1a73e8?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add Startdeck to Chrome from the Chrome Web Store" height="56"></a></p>
+<p align="center"><a href="https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd"><img src="docs/add-to-chrome.svg" alt="Add Startdeck to Chrome from the Chrome Web Store" height="44"></a></p>
 
 ### Or load it from GitHub
 
