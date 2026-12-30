@@ -1724,7 +1724,7 @@ const SETTINGS = [
         buttons: [{ label: 'Open', onClick: () => { closeSettings(); openGoogleApps(); } }],
       },
       {
-        type: 'toggle', label: 'Save for later', hint: () => `Adds “Save for later” to the right-click menu, and a button here for what you saved. ${BROWSER} asks you once`,
+        type: 'toggle', label: 'Save for later', hint: () => `Adds “Save for later” to the right-click menu, and a button here for what you saved. ${BROWSER} asks for permission when you turn it on`,
         get: () => !!state.settings.laterOn, set: (v) => { setLaterOn(v); },
       },
       {

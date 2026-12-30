@@ -53,7 +53,7 @@ Prayer times are calculated on your computer by a library included in Startdeck 
 The habits, countdown, quotes and daily wallpaper send nothing. A to-do you add from the search bar is saved in your list and is not sent to any search service.
 
 ## Optional permissions
-Bookmarks, downloads and the right-click menu are not asked for when you install. Your browser asks for bookmarks when you add the Bookmarks widget, for downloads when you turn on automatic backups, and for the right-click menu when you turn on Save for later. Startdeck does not read your open tabs or history. If you say no, the rest of Startdeck works as before.
+Bookmarks, downloads and the right-click menu are not asked for when you install. Your browser asks for bookmarks when you add the Bookmarks widget, for downloads when you turn on automatic backups, and for the right-click menu when you turn on Save for later. If you say no, the rest of Startdeck works as before. Save for later does not read your open tabs or browsing history.
 
 ## Website access
 Startdeck installs with no access to any website. When a feature needs access, it asks only for the sites it needs. One optional extra, Better app icons, asks for all websites. You can turn access off in Settings: under Keep watching for streaming services, and under Website access for everything else.

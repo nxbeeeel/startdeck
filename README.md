@@ -87,7 +87,7 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Desk screen** | On Dark desk, the monitor shows your own words. Slab fills the screen with one word at a time and shades in how far today is. Or choose Dots, Relief, Instrument, Monument, Glass, Clean card, Code terminal, Flip board, Neon or Off in Settings, Wallpaper. Graphs and the meter are decoration, not real data. |
 | **Widget looks** | Widgets start in Glass. Right-click one and choose Theme for another look. |
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
-| **Top bar and Minimal look** | Hide any top-right button in Settings, Top bar. Turn on Minimal look to hide the controls until you point at them or press Tab. |
+| **Top bar and Minimal look** | Hide the top-right buttons you don't use in Settings, Top bar. Turn on Minimal look to hide the controls until you point at them or press Tab. |
 | **Save for later** | Off until you turn it on. Right-click a page or link on any website to save it, and find it behind the bookmark button. |
 | **Google apps menu** | Off until you turn it on. Drive, Gmail and the rest from the top right, with your own favourites. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
