@@ -32,6 +32,13 @@ try {
   check('titles are text, and only github.com links', await t.ev("!document.querySelector('.type-ghrepo .gr-list b b') && [...document.querySelectorAll('.type-ghrepo a')].every((a)=>a.href.startsWith('https://github.com/'))"));
   check('no token sent without one', await t.ev("ghAsks.length>0 && ghAsks.every((a)=>!a[1])"));
   await t.shot('github-widget');
+  await t.close(); t = await c.open(); await sleep(500);
+  await t.ev(fake); // any ask made while opening would have gone to the real fetch: count saved time instead
+  const at = () => t.ev("chrome.storage.local.get('github:cache:gr1').then((r)=>r['github:cache:gr1']?.at)");
+  const first = await at();
+  await t.close(); t = await c.open(); await sleep(1500);
+  check('a new tab uses the saved answer', !!first && (await at()) === first && /o\/r/.test(await t.ev(text)));
+  await t.ev(fake);
   await t.ev("chrome.storage.local.set({'github:auth':{token:'ghp_SECRET'}})");
   check('the token is not in a backup', !/ghp_SECRET/.test(await t.ev("import('./js/backup.js').then((m)=>m.backupText())")));
   await t.ev("ghAsks.length=0;document.querySelector('.type-ghrepo .tw-refresh').click()"); await sleep(1500);

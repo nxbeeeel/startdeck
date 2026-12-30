@@ -68,6 +68,11 @@ const I = {
 };
 
 const memo = new Map(); // widget id -> { at, data, key }
+// The last answer is also saved, so a new tab doesn't ask again before "Refresh every" is up: GitHub
+// allows only 60 requests an hour without a token. The github: prefix keeps it out of backups.
+const cacheKey = (id) => 'github:cache:' + id;
+const saved = async (id) => memo.get(id) || (await store.get(cacheKey(id)))[cacheKey(id)];
+const forget = async (id) => { memo.clear(); await store.remove(cacheKey(id)); };
 const getAuth = async () => (await store.get(AUTH_KEY))[AUTH_KEY] || null;
 const setAuth = (v) => (v ? store.set({ [AUTH_KEY]: v }) : store.remove(AUTH_KEY));
 
@@ -595,16 +600,19 @@ export const githubRepoWidget = {
         if (n !== gen || (!body.isConnected && gen > 1)) return;
         const detail = !small();
         const key = JSON.stringify({ repo: `${spec.owner}/${spec.repo}`, detail, authed: !!auth?.token });
-        const hit = memo.get(w.id);
+        const hit = await saved(w.id);
+        if (n !== gen) return;
         if (hit && hit.key === key) {
           paint(hit.data);
-          if (!force && Date.now() - hit.at < 60000) return;
+          if (!force && Date.now() - hit.at < every) return;
         } else if (!hit) paintCounts(null);
         refresh.classList.add('spin');
         try {
           const data = await loadRepo(auth?.token, spec, { detail });
           if (n !== gen || !body.isConnected) return;
-          memo.set(w.id, { at: Date.now(), data, key });
+          const entry = { at: Date.now(), data, key };
+          memo.set(w.id, entry);
+          store.set({ [cacheKey(w.id)]: entry });
           paint(data);
         } catch (e) {
           if (n !== gen || !body.isConnected) return;
@@ -677,7 +685,7 @@ export const githubRepoWidget = {
                 await setAuth({ token: typed, user: { login, name: String(user.name || login).slice(0, 80) } });
               }
               d.repo = spec ? `${spec.owner}/${spec.repo}` : '';
-              memo.clear();
+              await forget(w.id);
               done();
             } catch (e) {
               go.disabled = false;
@@ -690,7 +698,7 @@ export const githubRepoWidget = {
           token.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
           repo.addEventListener('input', quiet);
           box.querySelector('.wcn-cancel').addEventListener('click', close);
-          box.querySelector('.wcn-off')?.addEventListener('click', async () => { await setAuth(null); memo.clear(); done(); });
+          box.querySelector('.wcn-off')?.addEventListener('click', async () => { await setAuth(null); await forget(w.id); done(); });
         });
       },
     },
