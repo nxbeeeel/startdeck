@@ -52,10 +52,23 @@ No widgets are added for you. Pick the ones you want, one at a time.
 
 <br>
 
-<img src="docs/new-widgets.webp" width="100%" alt="Prayer times, a countdown, a quote of your own and a bookmarks folder on the new tab page, with made-up examples.">
+<img src="docs/new-widgets.webp" width="100%" alt="A countdown, a quote of your own, a bookmarks folder and prayer times on the new tab page, with made-up examples.">
 
-### Prayer times, countdown, your quotes and bookmarks
-Prayer times are worked out on your computer, with the calculation method and Asr school you choose. By the maker of Deen.in.
+### Countdown, your quotes, bookmarks and more
+Count the days to something you look forward to, see a line you wrote yourself, or open a folder of bookmarks. Weather, world clock and prayer times are there too, if you want them.
+
+<br>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/your-day.webp" width="100%" alt="Your day, in view: a to-do list, a focus timer, daily habits and a calendar, with made-up examples."><br><b>Your day, in view</b><br>To-dos, habits, a focus timer and your calendar.</td>
+<td width="50%" valign="top"><img src="docs/quick-to-do.webp" width="100%" alt="Think of it, type it, keep it: the search bar with book train tickets typed in, ready to search the web or add to the to-do list."><br><b>Type it once</b><br>Press Command (or Ctrl) and Enter to turn a search into a to-do.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/wallpapers.webp" width="100%" alt="Five wallpapers, or your own photo: a quiet desk, a city at night, a concrete building and a valley at dusk."><br><b>Pick your picture</b><br>Five wallpapers, or a photo of your own.</td>
+<td width="50%" valign="top"><img src="docs/work-and-chill.webp" width="100%" alt="Work and time off, one click apart: the Chill page at dusk next to the Work page with a dark desk."><br><b>Chill and Work, side by side</b><br>Each keeps its own apps, widgets and wallpaper.</td>
+</tr>
+</table>
 
 <br>
 
