@@ -93,7 +93,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       <input type="text" class="sr-input" placeholder="Search" spellcheck="false" autocomplete="off" aria-label="Search apps and the web">
       <span class="sr-go" aria-hidden="true">${ICON.arrow}</span>
     </div>
-    <div class="sr-hint"><div class="sr-hint-inner"></div></div>`;
+    <div class="sr-hint"><div class="sr-hint-inner"></div></div><span class="sr-say" role="status"></span>`;
   const bar = root.querySelector('.sr-bar');
   const input = root.querySelector('.sr-input');
   const engineBtn = root.querySelector('.sr-engine');
@@ -126,10 +126,11 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     answerRow.querySelector('.sr-sum').textContent = found.sum;
     answerRow.querySelector('.sr-value').textContent = found.value;
   }
+  const spoken = root.querySelector('.sr-say');
   function say(words) {
-    flash = words;
+    flash = spoken.textContent = words;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { flash = ''; renderHint(); }, 2500);
+    flashTimer = setTimeout(() => { flash = spoken.textContent = ''; renderHint(); }, 2500);
     renderHint();
   }
   answerRow.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box

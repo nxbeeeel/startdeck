@@ -67,6 +67,13 @@ try {
   check('Start closes it for good', !(await t.ev(SHOWN)) && (await mark(t)) === 'done');
   check('no permission was asked for', (await perms(t)) === before);
 
+  await press(t, '#settingsBtn'); await sleep(500);
+  await t.ev("[...document.querySelectorAll('#settingsBody button')].find((b)=>b.textContent.trim()==='Run setup again').click()", true); await sleep(600);
+  await t.ev("document.querySelectorAll('.setup .su-sets button')[1].focus();document.querySelectorAll('.setup .su-sets button')[1].click()", true); await sleep(600);
+  check('focus stays on the picks button', (await t.ev('document.activeElement.textContent')) === 'Work picks');
+  await press(t, '.su-skip');
+  check('after running it again, focus goes back to Settings', (await t.ev('document.activeElement.id')) === 'settingsBtn');
+
   // running it again keeps what is there
   await t.ev("chrome.storage.local.get('state').then(({state})=>{const p=state.profiles[0];p.apps.push({id:'mine',name:'My site',url:'https://example.com/'});p.widgets.find((w)=>w.type==='capture').data.text='keep me';return chrome.storage.local.set({state});})"); await sleep(500);
   const kept = await state(t);

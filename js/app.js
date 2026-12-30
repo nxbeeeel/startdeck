@@ -1339,7 +1339,13 @@ async function renderPopular({ fan = false, grid = $('#popGrid'), sets = $('#pop
     b.type = 'button';
     b.textContent = label;
     b.setAttribute('aria-checked', String(popSet === id));
-    b.addEventListener('click', () => { if (popSet === id) return; popSet = id; renderPopular({ fan: true, grid, sets }); });
+    b.setAttribute('aria-pressed', String(popSet === id));
+    b.addEventListener('click', async () => {
+      if (popSet === id) return;
+      popSet = id;
+      await renderPopular({ fan: true, grid, sets });
+      sets.querySelector('[aria-checked="true"]')?.focus(); // the buttons were drawn again
+    });
     sets.append(b);
   }
   $('#popTitle').textContent = modesOn() ? `Popular apps · adding to ${profile().name}` : 'Popular apps';
@@ -1851,7 +1857,7 @@ const SETTINGS = [
       {
         type: 'buttons', label: 'Setup',
         hint: 'Pick apps, a wallpaper and widgets again. Nothing is removed unless you untick it',
-        buttons: [{ label: 'Run setup again', onClick: () => runSetup() }],
+        buttons: [{ label: 'Run setup again', onClick: () => runSetup({ again: true }) }],
       },
       {
         type: 'custom',
@@ -1957,7 +1963,7 @@ async function importBackup(file) {
 }
 
 /* ---------- first-minute setup (js/first-setup.js, fetched only when it is shown) ---------- */
-async function runSetup() {
+async function runSetup({ again = false } = {}) {
   try {
     const { openSetup } = await import('./first-setup.js');
     closeSettings();
@@ -1965,6 +1971,8 @@ async function runSetup() {
     popSet = state.activeProfile === 'work' ? 'work' : 'chill';
     openSetup({
       modeName: () => (modesOn() ? profile().name : ''),
+      modeId: () => state.activeProfile,
+      closed: again ? () => $('#settingsBtn').focus() : null, // the button that started it is out of sight
       renderApps: (grid, sets) => renderPopular({ grid, sets }),
       wallpapers: () => Object.entries(BUILTINS).map(([id, b]) => ({ id, name: b.name, thumb: b.thumb })),
       wallpaper: () => profile().wallpaper || 'builtin',

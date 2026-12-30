@@ -27,10 +27,10 @@ function looksLikeSearch(s) {
     || /^\d{1,4}\s*\/\s*\d{1,2}\s*\/\s*\d{1,4}$/.test(s)          // 12/01/2027
     || /^0\d\s*\/\s*\d{1,2}$|^\d{1,2}\/0\d$/.test(s)              // 12/01
     || /^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}-\d{1,2}-(\d\d|\d{4})$/.test(s) // 2027-01-12, 12-01-2027
-    || /^(19|20)\d\d\s*-\s*(19|20)\d\d$/.test(s)                  // 2024-2025
-    || /(^|[^\d.,])0\d/.test(s)                                   // 07700 900123
-    || /^[+\d(][\d()]*(-\d+){3,}$|^\(?\d{3}\)?-\d{3}-?\d{4}$/.test(s) // 1-800-555-1234
-    || /^\d{3}-\d{4}$/.test(s);                                   // 555-1234
+    || /^\+?\(?\d+\)?(-\d+)+$/.test(s)                              // 555-1234, 1800-123-4567, 737-800: codes, not sums
+    || /^\d{1,2}\/(19|20)\d\d$/.test(s)                              // 12/2027
+    || /^(19|20)\d\d\s*-\s*(19|20)\d\d$/.test(s)                  // 2024 - 2025
+    || /(^|[^\d.,])0\d/.test(s);                                     // 07700 900123
 }
 
 function tokens(s, decimal) {
@@ -241,14 +241,14 @@ function convert(text, { decimal, region }) {
 
 /* ---------- the answer ---------- */
 /** Takes off the tiny errors of computer arithmetic: 0.1 + 0.2 is 0.3. */
-const tidy = (v, digits) => Number(v.toPrecision(digits)) || 0;
+const tidy = (v, digits) => (Number.isSafeInteger(v) ? v || 0 : Number(v.toPrecision(digits)) || 0); // whole numbers stay exact
 
 export function answer(input, locale) {
   const text = String(input).trim();
   if (!text || text.length > MAX_LENGTH || !/\d/.test(text)) return null;
   const info = localeInfo(locale);
-  const show = (v, digits) => v.toLocaleString(locale, { maximumSignificantDigits: digits });
-  const plain = (v, digits) => v.toLocaleString(locale, { maximumSignificantDigits: digits, useGrouping: false });
+  const show = (v, digits) => v.toLocaleString(locale, { maximumSignificantDigits: Number.isInteger(v) ? 21 : digits });
+  const plain = (v, digits) => v.toLocaleString(locale, { maximumSignificantDigits: Number.isInteger(v) ? 21 : digits, useGrouping: false });
   const c = convert(text.toLowerCase(), info);
   if (c) {
     const out = tidy(c.out, 7);

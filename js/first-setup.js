@@ -20,6 +20,7 @@ dialog.add-sheet.setup::backdrop { background: rgba(0, 6, 8, .15); backdrop-filt
 .su-sets .s-seg { display: inline-flex; }
 .su-sets button { padding: 5px 11px; font-size: 12px; }
 .setup .wall-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 3px; }
+.setup .wall-item[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff; }
 .setup .widget-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; padding: 2px; }
 .setup .widget-card { min-height: 0; padding: 11px 13px; gap: 3px; text-align: left; }
 .setup .widget-card .wc-name { font-size: 14px; }
@@ -64,13 +65,14 @@ export function openSetup(ctx) {
     <div class="su-head"><p class="su-step"></p><h2 id="suTitle" tabindex="-1"></h2><p class="su-sub"></p></div>
     <div class="su-body">
       <div data-step="0"><div class="su-sets"><div class="s-seg as-chips"></div></div><div class="pop-grid"></div></div>
-      <div data-step="1"><div class="wall-grid" role="radiogroup" aria-label="Wallpaper"></div></div>
+      <div data-step="1"><div class="wall-grid" role="group" aria-label="Wallpaper"></div></div>
       <div data-step="2"><p class="su-count" aria-live="polite"></p><div class="widget-cards"></div><p class="su-end">Everything can be changed with + and Settings.</p></div>
     </div>
     <div class="su-foot"><button type="button" class="btn ghost su-skip">Skip</button><button type="button" class="btn ghost su-back">Back</button><button type="button" class="btn primary su-next">Next</button></div>`;
   const $ = (s) => d.querySelector(s);
   const body = $('.su-body');
   const mode = ctx.modeName();
+  const modeId = ctx.modeId(); // what is picked here belongs to this mode
   let step = 0;
 
   function show(n) {
@@ -88,13 +90,12 @@ export function openSetup(ctx) {
 
   /* ---------- wallpaper ---------- */
   const walls = $('.wall-grid');
-  const paintWalls = () => walls.querySelectorAll('.wall-item').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === ctx.wallpaper())));
+  const paintWalls = () => walls.querySelectorAll('.wall-item').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === ctx.wallpaper())));
   for (const w of ctx.wallpapers()) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'wall-item';
     b.dataset.id = w.id;
-    b.setAttribute('role', 'radio');
     b.innerHTML = '<img alt=""><span class="wi-name"></span>';
     b.querySelector('img').src = w.thumb;
     b.querySelector('.wi-name').textContent = w.name;
@@ -148,8 +149,13 @@ export function openSetup(ctx) {
   d.addEventListener('close', () => {
     if (!elsewhere) store.set({ setup: 'done' });
     d.remove();
+    ctx.closed?.();
   });
-  store.onChange((changes) => { if (changes.setup?.newValue && d.open) { elsewhere = true; d.close(); } }); // finished in another tab
+  store.onChange((changes) => {
+    if (!d.open) return;
+    if (changes.setup?.newValue) { elsewhere = true; d.close(); } // finished in another tab
+    else if (changes.state?.newValue && changes.state.newValue.activeProfile !== modeId) d.close(); // another tab changed mode
+  });
   $('.su-skip').addEventListener('click', () => d.close());
   $('.su-back').addEventListener('click', () => show(step - 1));
   $('.su-next').addEventListener('click', () => (step === STEPS.length - 1 ? d.close() : show(step + 1)));
