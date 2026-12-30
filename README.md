@@ -5,6 +5,8 @@
 <p align="center"><b>A calm new tab page for Chrome, with your apps, widgets, notes and search in one place.</b><br>
 Free and open source. No account, no ads, no tracking.</p>
 
+<p align="center"><a href="https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd"><img src="https://img.shields.io/badge/Add%20to%20Chrome-Chrome%20Web%20Store-1a73e8?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add Startdeck to Chrome from the Chrome Web Store" height="44"></a> &nbsp; <a href="https://buymeacoffee.com/mnabeelca1k"><img src="assets/buy-me-a-coffee.png" alt="Buy me a coffee" height="44"></a></p>
+
 <p align="center">
   <a href="#install">Install</a> &nbsp;&nbsp;
   <a href="#features">Features</a> &nbsp;&nbsp;
@@ -12,8 +14,6 @@ Free and open source. No account, no ads, no tracking.</p>
   <a href="#privacy">Privacy</a> &nbsp;&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
-
-<p align="center"><a href="https://buymeacoffee.com/mnabeelca1k"><img src="assets/buy-me-a-coffee.png" alt="Buy me a coffee" height="44"></a></p>
 
 <br>
 
@@ -85,11 +85,13 @@ Prayer times are worked out on your computer, with the calculation method and As
 
 ## Install
 
-**The easiest way:** [add Startdeck from the Chrome Web Store](https://chromewebstore.google.com/detail/plmjnjdimmopoocjgieifcgonmhkkjmd). Chrome then keeps it up to date by itself.
+**The easiest way** is the [Chrome Web Store](https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd). Press **Add to Chrome**, then open a new tab. Chrome keeps it up to date by itself.
 
-You can also load it from GitHub in about two minutes. That copy does not update by itself.
+<p align="center"><a href="https://chromewebstore.google.com/detail/startdeck-new-tab-page-wi/plmjnjdimmopoocjgieifcgonmhkkjmd"><img src="https://img.shields.io/badge/Add%20to%20Chrome-Chrome%20Web%20Store-1a73e8?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add Startdeck to Chrome from the Chrome Web Store" height="56"></a></p>
 
-<p align="center"><a href="https://github.com/nxbeeeel/startdeck/releases/latest/download/startdeck.zip"><img src="https://img.shields.io/badge/Download%20Startdeck-startdeck.zip-1f6feb?style=for-the-badge" alt="Download startdeck.zip" height="56"></a></p>
+### Or load it from GitHub
+
+This takes about two minutes, and this copy does not update by itself.
 
 1. **Download** [startdeck.zip](https://github.com/nxbeeeel/startdeck/releases/latest/download/startdeck.zip) and double click it. You get a folder called **Startdeck**. Open **START HERE.html** inside it for these steps with pictures.
 2. **Move** the Startdeck folder somewhere it can stay, such as Documents. Chrome runs Startdeck from this folder.
