@@ -23,7 +23,8 @@
   ],
   "optional_permissions": [
     "bookmarks",
-    "downloads"
+    "downloads",
+    "contextMenus"
   ],
   "optional_host_permissions": [
     "https://*/*"

@@ -1,4 +1,5 @@
 import { WATCH_SITES } from './watch-sites.js';
+import { saveForLater } from './later.js';
 
 // Startdeck's background service worker.
 //
@@ -74,4 +75,33 @@ chrome.runtime.onInstalled.addListener((d) => {
   chrome.storage.local.remove('upd:ready');
   if (d.reason === 'update' && d.previousVersion !== chrome.runtime.getManifest().version) chrome.storage.local.set({ 'upd:just': chrome.runtime.getManifest().version });
   sync();
+});
+
+/* ---------- "Save for later" in the right-click menu (off until turned on in Settings) ---------- */
+const SAVE_PAGE = 'later-page', SAVE_LINK = 'later-link';
+const WEB = ['http://*/*', 'https://*/*'];
+function onMenu(info, tab) {
+  if (info.menuItemId === SAVE_LINK) saveForLater({ url: info.linkUrl, title: info.selectionText || info.linkUrl });
+  else if (info.menuItemId === SAVE_PAGE) saveForLater({ url: info.pageUrl, title: tab?.title });
+}
+// chrome.contextMenus is only there once the permission has been given.
+const listen = () => { if (chrome.contextMenus && !chrome.contextMenus.onClicked.hasListener(onMenu)) chrome.contextMenus.onClicked.addListener(onMenu); };
+listen();
+let menuWork = Promise.resolve(); // one rebuild at a time, or two could add the same item twice
+function buildMenu() {
+  menuWork = menuWork.then(async () => {
+    listen();
+    if (!chrome.contextMenus) return;
+    const { state } = await chrome.storage.local.get('state');
+    await chrome.contextMenus.removeAll();
+    if (!state?.settings?.laterOn) return;
+    chrome.contextMenus.create({ id: SAVE_PAGE, title: 'Save page for later', contexts: ['page'], documentUrlPatterns: WEB });
+    chrome.contextMenus.create({ id: SAVE_LINK, title: 'Save link for later', contexts: ['link'], targetUrlPatterns: WEB });
+  }).catch((e) => console.debug('[Startdeck] menu', e));
+}
+chrome.permissions.onAdded.addListener(buildMenu);
+chrome.runtime.onInstalled.addListener(buildMenu);
+chrome.runtime.onStartup.addListener(buildMenu);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.state && !!changes.state.oldValue?.settings?.laterOn !== !!changes.state.newValue?.settings?.laterOn) buildMenu();
 });
