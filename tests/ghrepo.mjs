@@ -32,6 +32,13 @@ try {
   check('titles are text, and only github.com links', await t.ev("!document.querySelector('.type-ghrepo .gr-list b b') && [...document.querySelectorAll('.type-ghrepo a')].every((a)=>a.href.startsWith('https://github.com/'))"));
   check('no token sent without one', await t.ev("ghAsks.length>0 && ghAsks.every((a)=>!a[1])"));
   await t.shot('github-widget');
+  const inside = (sel) => t.ev(`(()=>{const m=document.querySelector('.type-ghrepo .gr-more').getBoundingClientRect(),b=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return b.bottom<=m.bottom+0.5&&b.top>=m.top-0.5})()`);
+  check('Sign in is not cut off by the widget edge', await inside('.type-ghrepo .gr-signin'));
+  check('more underneath fades out', await t.ev("(()=>{const m=document.querySelector('.type-ghrepo .gr-more');return m.classList.contains('more-below')===(m.scrollHeight-m.clientHeight>2)})()"));
+  await t.ev("document.querySelector('.type-ghrepo .gr-more').scrollTop=999"); await sleep(400);
+  check('scrolled to the end: nothing faded, release in view', await t.ev("!document.querySelector('.type-ghrepo .gr-more').classList.contains('more-below')") && await inside('.type-ghrepo .gr-rel-line'));
+  await t.shot('github-widget-end');
+  await t.ev("document.querySelector('.type-ghrepo .gr-more').scrollTop=0");
   await t.close(); t = await c.open(); await sleep(500);
   await t.ev(fake); // any ask made while opening would have gone to the real fetch: count saved time instead
   const at = () => t.ev("chrome.storage.local.get('github:cache:gr1').then((r)=>r['github:cache:gr1']?.at)");
