@@ -12,7 +12,7 @@ const chrome = harness(process.argv[2]);
 const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 99000);
 const googleAsks = "performance.getEntriesByType('resource').filter((e)=>/gstatic\\.com|google\\.com\\/s2/.test(e.name)&&/drive|gmail|logos|domain_url/.test(e.name)).length";
 const granted = mkdtempSync(path.join(tmpdir(), 'sd-ext-'));
-for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
+for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css', 'widgets']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
 const man = JSON.parse(readFileSync(path.join(granted, 'manifest.json'), 'utf8'));
 writeFileSync(path.join(granted, 'manifest.json'), JSON.stringify({ ...man, host_permissions: ['https://mail.google.com/*'] }));
 let c;

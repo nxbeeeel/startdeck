@@ -25,6 +25,7 @@ import { prayerWidgets } from './prayer-widget.js';
 import { countdownWidgets } from './countdown-widget.js';
 import { quoteWidgets } from './quotes-widget.js';
 import { habitWidgets } from './habit-widget.js';
+import { dayWidgets, hasEntries } from './day-widgets.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
 
@@ -62,14 +63,14 @@ function applySize(w) {
 
 // Themes: a widget's own look, always called "Default" (optional `theme: {}` on its type, styled with
 // .widget.type-<id>.theme-own) and then Glass, Dark and Clear (`noClear: true` drops Clear).
-// Every widget starts in Glass. `bg` is only saved when someone picks a look, so a picked one stays.
+// Every widget starts in Glass, or in its own look with `ownFirst: true`. `bg` is only saved when someone picks a look, so a picked one stays.
 function themesOf(type) {
   return [...(type.theme ? [['own', 'Default']] : []), ['glass', 'Glass'], ['dark', 'Dark'], ...(type.noClear ? [] : [['clear', 'Clear']])];
 }
 function lookOf(w) {
   const type = WIDGET_TYPES[w.type];
   const ok = themesOf(type).map(([id]) => id);
-  return ok.includes(w.bg) ? w.bg : 'glass';
+  return ok.includes(w.bg) ? w.bg : type.ownFirst ? 'own' : 'glass';
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -652,7 +653,7 @@ export const WIDGET_TYPES = {
 /* ---------- Pinterest ---------- */
 const pinMemo = new Map(); // widget id -> last pins, so a settings change redraws instantly
 
-Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, bookmarkWidgets, prayerWidgets, countdownWidgets, quoteWidgets, habitWidgets);
+Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, bookmarkWidgets, prayerWidgets, countdownWidgets, quoteWidgets, habitWidgets, dayWidgets);
 
 // GitHub repo: its code and styles are fetched only for people who add it.
 const loadRepoWidget = async () => (await import('./widgets-github.js')).githubRepoWidget.ghrepo;
@@ -1362,8 +1363,8 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   }
 
   async function remove(w) {
-    const hasData = (w.type === 'todo' && w.data.items?.length) || (w.type === 'habits' && w.data.habits?.length);
-    if (hasData && !(await uiConfirm({ title: 'Remove this widget?', message: w.type === 'habits' ? 'Its habits and ticks are removed too.' : 'Its tasks are removed too.', confirmLabel: 'Remove', danger: true }))) return;
+    const hasData = (w.type === 'todo' && w.data.items?.length) || (w.type === 'habits' && w.data.habits?.length) || hasEntries(w);
+    if (hasData && !(await uiConfirm({ title: 'Remove this widget?', message: w.type === 'habits' ? 'Its habits and ticks are removed too.' : w.type === 'todo' ? 'Its tasks are removed too.' : 'What you added to it is removed too.', confirmLabel: 'Remove', danger: true }))) return;
     const list = getList();
     list.splice(list.indexOf(w), 1);
     save(); render();
@@ -1846,7 +1847,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   function enableDrag(el, w) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      if (e.target.closest('button, a, input, textarea, select, label, [contenteditable="true"]')) return;
+      if (e.target.closest('button, a, input, textarea, select, label, [contenteditable="true"], [data-nodrag]')) return;
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
       const onHead = y <= 44;
