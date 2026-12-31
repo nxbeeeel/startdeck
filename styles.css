@@ -891,6 +891,8 @@ dialog.settings .s-input {
   color: #fff; font: 500 13.5px Inter, system-ui, sans-serif; outline: none;
 }
 dialog.settings .s-input:focus { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.09); }
+.s-btnrow { flex-wrap: wrap; row-gap: 8px; } /* buttons that leave no room for the words go below them */
+.s-btnrow .s-label { min-width: 140px; }
 .s-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.sm { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
 dialog.settings label.btn { margin: 0; color: #fff; font-size: 13px; }
