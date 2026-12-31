@@ -31,17 +31,19 @@ const CSS = `
 .widget.type-ghrepo.size-4x2 .gr-count { min-width: max-content; }
 .widget.type-ghrepo.size-4x2 .gr-count b { font-size: 26px; }
 .widget.type-ghrepo.size-4x2 .gr-more { display: none; }
-.widget.type-ghrepo.size-4x4 .gr-counts { flex: none; flex-wrap: wrap; row-gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--tw-line); }
+.widget.type-ghrepo.size-4x4 .gr-counts { flex: none; flex-wrap: wrap; row-gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--tw-line); }
 .widget.type-ghrepo.size-4x4 .gr-count { flex: 1 0 auto; min-width: max-content; }
 .widget.type-ghrepo.size-4x4 .gr-count b { font-size: 18px; }
-.gr-more { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-top: 10px; }
-.gr-more::-webkit-scrollbar { display: none; }
+.gr-more { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.35) transparent; padding-top: 7px; }
+/* While there is more underneath, the last lines fade out, so nothing looks sliced off by the edge. */
+.gr-more.more-below { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.gr-more.more-below:focus-visible { -webkit-mask-image: none; mask-image: none; }
 .gr-more:focus-visible { outline: 2px solid var(--tw-accent); outline-offset: -2px; }
-.gr-sec + .gr-sec { border-top: 1px solid var(--tw-line); margin-top: 10px; padding-top: 10px; }
+.gr-sec + .gr-sec { border-top: 1px solid var(--tw-line); margin-top: 6px; padding-top: 6px; }
 .gr-h { display: flex; align-items: baseline; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tw-muted); }
 .gr-h span { font-weight: 650; letter-spacing: 0; text-transform: none; font-size: 12px; }
-.gr-list { --gr-row-inset: 12px; list-style: none; margin: 4px 0 0; padding: 0; }
-.gr-list .tw-row { gap: 8px; padding: 6px var(--gr-row-inset); }
+.gr-list { --gr-row-inset: 12px; list-style: none; margin: 2px 0 0; padding: 0; }
+.gr-list .tw-row { gap: 8px; padding: 3px var(--gr-row-inset); }
 .gr-list .tw-group { padding-inline: var(--gr-row-inset); }
 .gr-empty { margin: 4px 0 0; font-size: 13px; color: var(--tw-muted); }
 .gr-rel-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
@@ -53,7 +55,7 @@ const CSS = `
   border: 0; padding: 6px 12px; border-radius: 999px; cursor: pointer;
   background: var(--tw-accent); color: #fff; font: 600 12.5px Inter, system-ui, sans-serif;
 }
-.gr-sec .gr-signin { margin-top: 8px; }
+.gr-h .gr-signin { margin-left: auto; align-self: center; padding-block: 4px; letter-spacing: 0; text-transform: none; }
 .widget.type-ghrepo .tw-mark.issue { background: var(--tw-accent); }
 .widget.type-ghrepo .tw-mark.pr { background: transparent; box-shadow: inset 0 0 0 1.6px var(--tw-accent); }
 `;
@@ -407,17 +409,17 @@ function sectionWaiting(data, onConnect, onRetry) {
   sec.append(heading('Waiting on you', n));
   if (data.tokenRefused || data.waitingError === 'refused') {
     sec.append(emptyLine('The token was refused. It may have expired.'));
-    sec.append(actionButton('Reconnect', onConnect));
+    sec.firstChild.append(actionButton('Reconnect', onConnect));
     return sec;
   }
   if (data.waitingError) {
     sec.append(emptyLine('Couldn’t load what’s waiting on you.'));
-    sec.append(actionButton('Try again', onRetry));
+    sec.firstChild.append(actionButton('Try again', onRetry));
     return sec;
   }
   if (!data.waiting) {
     sec.append(emptyLine('Sign in to see review requests, mentions and failing checks.'));
-    sec.append(actionButton('Sign in', onConnect));
+    sec.firstChild.append(actionButton('Sign in', onConnect));
     return sec;
   }
   if (!data.waiting.length) {
@@ -532,6 +534,11 @@ export const githubRepoWidget = {
         for (const el of items) if (!el.hidden) el.style.flex = '1 0 auto';
       }
 
+      function fade() {
+        const m = $('.gr-more');
+        m.classList.toggle('more-below', m.scrollHeight - m.clientHeight - m.scrollTop > 2);
+      }
+
       function paintCounts(data) {
         const row = $('.gr-counts');
         row.replaceChildren();
@@ -581,6 +588,7 @@ export const githubRepoWidget = {
           sectionWaiting(data, () => api.connect?.(), retry),
           sectionRelease(data),
         );
+        fade();
       }
 
       const spec = parseRepo(d.repo);
@@ -630,6 +638,8 @@ export const githubRepoWidget = {
 
       refresh.addEventListener('click', () => go(true));
       new ResizeObserver(() => fitCounts()).observe($('.gr-counts'));
+      new ResizeObserver(fade).observe($('.gr-more'));
+      $('.gr-more').addEventListener('scroll', fade, { passive: true });
       const every = Math.max(5, d.every || 15) * 60000;
       const timer = setInterval(() => { if (!body.isConnected) { clearInterval(timer); return; } go(true); }, every);
       const force = !!w._force; delete w._force;

@@ -94,6 +94,7 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. You can also type your mosque’s jamaat times to see them beside the calculated ones. |
 | **Habits** | Up to six daily habits. One click ticks today, with the last seven days and how many days in a row. |
 | **Quick to-dos and forgiving search** | Type in the search bar and press Command (or Ctrl) and Enter to add it to a to-do list. Small spelling slips still find your apps. |
+| **Speed test** | Download, upload and delay, only when you press Start. One test uses up to 25 MB and takes about 10 seconds (longer on a slow line), using Cloudflare's test server. The result is a short estimate that other tests may beat, and it stays on your computer. |
 | **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
 | **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, a GitHub repository, GitLab, Jira and Pinterest. |

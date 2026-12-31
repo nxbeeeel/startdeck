@@ -678,6 +678,18 @@ WIDGET_TYPES.ghrepo = {
   ],
 };
 
+// Speed test: fetched only for people who add it, and it tests only when they press Start.
+WIDGET_TYPES.speed = {
+  name: 'Speed test',
+  description: 'Download, upload and delay, when you press Start.',
+  icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 14l4-4"/></svg>',
+  hideName: true,
+  size: '4x2',
+  sizes: ['4x2'],
+  create: () => ({}),
+  async mount(body) { const { speedWidget } = await import('./widgets-speed.js'); if (body.isConnected) speedWidget.mount(body); },
+};
+
 WIDGET_TYPES.pinterest = {
   name: 'Pinterest',
   description: 'Fresh pins from boards or accounts you pick.',
