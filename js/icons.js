@@ -37,6 +37,12 @@ export const SOURCE_LABEL = {
   letter: 'Letter tile',
 };
 
+/** Only web links: what a backup file or a feed gives us may say javascript: or worse. */
+export function isSafeUrl(url) {
+  if (typeof url !== 'string') return false;
+  try { return /^https?:$/.test(new URL(url).protocol); } catch { return false; }
+}
+
 export function normalizeUrl(input) {
   let s = String(input || '').trim();
   if (!s) throw new Error('Enter a link');
@@ -479,8 +485,11 @@ export async function resolveLocalIcon(pageUrl, { page = null, name = '', afterO
 
   // 5. Favicon.
   // Shown straight from Google's icon service: copying it would need access to google.com.
-  const g = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-  if (await probeHotlink(g, 32)) return { kind: 'remote', url: g, source: 'favicon', retry };
+  // Asked by name first; a few sites (web.whatsapp.com) are only known by their full address.
+  for (const d of [domain, `https://${domain}`]) {
+    const g = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=128`;
+    if (await probeHotlink(g, 32)) return { kind: 'remote', url: g, source: 'favicon', retry };
+  }
   if (hasChrome) {
     const u = new URL(chrome.runtime.getURL('/_favicon/'));
     u.searchParams.set('pageUrl', pageUrl);

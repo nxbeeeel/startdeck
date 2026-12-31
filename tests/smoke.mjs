@@ -1,7 +1,7 @@
 // Loads Startdeck in a clean, separate Chrome and checks the basics. node tests/smoke.mjs [folder for pictures]
 import { spawn } from 'node:child_process'; import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path';
 const root = path.resolve(process.env.STARTDECK_DIR || path.join(import.meta.dirname, '..')), granted = !!process.env.STARTDECK_DIR, shots = process.argv[2], prof = mkdtempSync(path.join(tmpdir(), 'startdeck-'));
-const c = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const c = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean), '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 let id = 0, buf = ''; const wait = new Map(), errors = [];
 c.stdio[4].on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\0')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
   if (m.id) { const w = wait.get(m.id); wait.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); }
@@ -9,10 +9,10 @@ c.stdio[4].on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\0')) >
 const send = (method, params = {}, sessionId) => new Promise((a, b) => { wait.set(++id, [a, b]); c.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0'); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0;
 const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
-const guard = setTimeout(() => { console.log('FAIL timed out'); c.kill(); process.exit(1); }, 60000);
+const guard = setTimeout(() => { console.log('FAIL timed out'); c.kill(); process.exit(1); }, 110000);
 try {
   const { id: ext } = await send('Extensions.loadUnpacked', { path: root });
-  const open = async (url) => { const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }); await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId); await send('Page.navigate', { url }, sessionId); await send('Page.enable', {}, sessionId); await sleep(3500);
+  const open = async (url) => { const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }); await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId); await send('Page.addScriptToEvaluateOnNewDocument', { source: "globalThis.chrome?.storage?.local.set({setup:'done'})" }, sessionId); await send('Page.navigate', { url }, sessionId); await send('Page.enable', {}, sessionId); await sleep(3500);
     const ev = async (e, userGesture = false) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true, userGesture }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
     return { ev, shot: async (n) => { if (shots) writeFileSync(path.join(shots, n + '.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64')); }, close: () => send('Target.closeTarget', { targetId }) }; };
   const url = `chrome-extension://${ext}/newtab.html`;

@@ -828,6 +828,15 @@ dialog.settings label.adv-mini { display: inline-flex; align-items: center; gap:
   padding: 12px 20px 14px; border-top: 1px solid rgba(255,255,255,.08);
   font-size: 12.5px; color: rgba(255,255,255,.62);
 }
+/* A quiet line in the corner; the × hides it for good. */
+.share-line { position: fixed; right: 16px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12.5px; color: rgba(255,255,255,.78); text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+.share-line[hidden], body:has(dialog.setup[open]) .share-line { display: none; }
+.share-line button { border: 0; background: none; color: #fff; font: inherit; font-weight: 650; text-shadow: inherit; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+.share-line .share-go { text-decoration: underline; text-underline-offset: 3px; }
+.share-line .share-x { font-size: 16px; font-weight: 400; line-height: 1; }
+.share-line button:hover { background: rgba(0,0,0,.3); }
+.share-line button:focus-visible { outline: 2px solid #fff; }
+@media (max-width: 1000px) { .share-line { display: none; } } /* the bar needs the room; Settings still has Share */
 .coffee { flex: none; border-radius: 9px; }
 .coffee img { display: block; }
 .coffee:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 3px; }
@@ -988,8 +997,8 @@ dialog.settings .wall-for { margin: 2px 0 8px; }
 }
 .sp-mode[hidden] { display: none; }
 .profiles[hidden] { display: none; }
-#widgetsBtn { margin-left: auto; } /* stays top-right even when the mode switcher is hidden */
-#nightBtn { margin-left: 10px; }
+.topbar { min-height: 88px; } /* same height even with every button and the mode switcher hidden */
+.top-actions { display: flex; gap: 10px; margin-left: auto; } /* stays top-right even when the mode switcher is hidden */
 
 /* =====================================================================
    Widgets — same glass as the app bar, a shade darker
@@ -1368,6 +1377,19 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
 .search.open.has-results:not(.menu-open) .sr-results { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: 0s; }
 .sr-label { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.55); margin: 0 6px 8px; }
 .sr-apps { display: flex; gap: 4px; flex-wrap: wrap; }
+.sr-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr-apps[hidden], .sr-label[hidden], .sr-answer[hidden] { display: none; }
+.sr-answer {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 14px;
+  background: rgba(255,255,255,.08); color: #fff; font: inherit; text-align: left; cursor: pointer;
+}
+.sr-answer:hover { background: rgba(255,255,255,.14); }
+.sr-answer:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.sr-answer:not(:last-child) { margin-bottom: 10px; }
+.sr-sum { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255,255,255,.66); font-size: 14px; }
+.sr-eq { color: rgba(255,255,255,.5); }
+.sr-value { flex: 1; min-width: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sr-copy { flex: none; font-size: 12px; color: rgba(255,255,255,.55); }
 .sr-app {
   display: flex; flex-direction: column; align-items: center; gap: 6px; width: 78px;
   padding: 9px 4px 8px; border: 0; border-radius: 16px; cursor: pointer; background: none; color: #fff;
@@ -2117,7 +2139,9 @@ body.tb-compact .profiles:not(.open) button span { display: none; }
 body.tb-compact .profiles:not(.open) button { padding-left: 11px; padding-right: 11px; }
 body.tb-compact .profiles.open { z-index: 8; background: rgba(8, 12, 14, .62); animation: tb-open .35s cubic-bezier(.3, 1.3, .45, 1) both; transform-origin: left center; }
 @keyframes tb-open { from { opacity: .6; transform: scale(.92); } }
-body.tb-no-night #nightBtn, body.tb-no-widgets #widgetsBtn { display: none; }
+body.tb-no-later #laterBtn, body.tb-no-night #nightBtn, body.tb-no-widgets #widgetsBtn, #laterBtn[hidden], body.tb-no-gapps #gappsBtn, #gappsBtn[hidden] { display: none; }
+#gappsBtn[aria-pressed="true"] { background: rgba(255,255,255,.28); color: #fff; } /* open: the G stays white */
+body.off-night #nightBtn, body.off-widgets #widgetsBtn { display: none; } /* turned off in Settings → Top bar */
 body.clock-mini.tb-no-date .date { display: none; }
 body.clock-mini.tb-clock-right .time { justify-content: flex-end; padding-right: 26px; }
 
@@ -3234,3 +3258,14 @@ dialog.settings .s-custom:has(.desk-style) { display: block !important; }
 @container (max-width: 120px) { .hb-streak, .hb-del { display: none; } .hb-item { padding-right: 0; margin-inline: -7px; } .hb-today { gap: 4px; } .hb-check { width: 12px; height: 12px; } .hb-name { font-size: 10.5px; } }
 .type-prayer .w-body { container-name: prayer; }
 @container prayer (max-height: 130px) { .pt-2x2:has(.pt-jam-next) > .pt-ticks, .pt-2x2:has(.pt-jam-next) > .pt-track { display: none; } .pt-2x2:has(.pt-jam-next) > .pt-jam-next { margin-bottom: auto; } }
+
+/* ---------- minimal look (Settings → Top bar) ---------- */
+/* The controls show at once when pointed at (or reached with Tab), and stay 2.5s after the mouse leaves. */
+body.minimal :is(.topbar > *, .dock-fixed, .share-line) { opacity: 0; }
+body.minimal:not(.settled) #profiles { transition: none; }
+body.minimal.settled :is(.topbar > *, .dock-fixed, .share-line) { transition: opacity .35s var(--ease) 2.5s; } /* not while the page opens: they start hidden */
+body.minimal .topbar:is(:hover, :has(:focus-visible, .profiles.open, [aria-expanded="true"])) > *,
+body.minimal .dock:is(:hover, .open, :has(:focus-visible)) .dock-fixed,
+body.minimal .share-line:is(:hover, :has(:focus-visible)) { opacity: 1; transition-delay: 0s; }
+@media (hover: none) { body.minimal :is(.topbar > *, .dock-fixed, .share-line) { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body.minimal.settled :is(.topbar > *, .dock-fixed, .share-line) { transition-duration: .01s; } }

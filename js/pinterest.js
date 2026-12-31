@@ -8,6 +8,7 @@
 //              home feed, so this is the closest thing to "new pins for me".)
 // The sign-in token stays in this browser's extension storage and is left out of backups.
 import * as store from './store.js';
+import { isSafeUrl } from './icons.js';
 import { siteFetch } from './access.js';
 
 const AUTH_KEY = 'pinterest:auth';            // { appId, secret, token, refresh, expiresAt, username }
@@ -58,7 +59,7 @@ async function readFeed({ feed, label }, force = false) {
     const desc = get('description');
     const src = /<img[^>]+src="([^"]+)"/i.exec(desc)?.[1] || '';
     return {
-      link: get('link') || get('guid'),
+      link: [get('link'), get('guid')].find(isSafeUrl) || '',
       title: get('title').slice(0, 140),
       // Feeds carry small 236px images; ask for the 474px version instead.
       img: src.replace(/\/(\d+x|\d+x\d+(_RS)?)\//, '/474x/'),
@@ -112,7 +113,7 @@ async function tokenRequest(auth, params) {
 
 /** Opens Pinterest's sign-in window. Returns the username. */
 export async function signIn(appId, secret) {
-  if (!canSignIn()) throw new Error('Sign-in works when Startdeck runs as a Chrome extension.');
+  if (!canSignIn()) throw new Error('Sign-in works when Startdeck runs as a browser extension.');
   appId = String(appId || '').trim();
   secret = String(secret || '').trim();
   if (!appId || !secret) throw new Error('Add your app’s ID and secret first.');

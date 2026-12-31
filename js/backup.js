@@ -5,8 +5,8 @@ import * as store from './store.js';
 /** Everything saved, without what must stay on this computer. */
 export function withoutPrivate(all) {
   delete all['broken:state']; // a damaged old setup kept by the start-fresh button can still hold the private details below
-  // Sign-ins and caches stay on this computer, and so does the automatic backups switch and its record.
-  for (const k of Object.keys(all)) if (/^(pinterest|gitlab|jira|gacc|upd):/.test(k) || k === 'popicons' || k === 'autobk') delete all[k];
+  // Sign-ins, caches and Keep watching history stay on this computer, and so does the automatic backups switch and its record.
+  for (const k of Object.keys(all)) if (/^(pinterest|gitlab|jira|github|gacc|upd|watch):/.test(k) || k === 'popicons' || k === 'autobk') delete all[k];
   // The Events widget's calendar link is a secret address (anyone with it can read the calendar):
   // it stays on this computer too. After a restore, the widget asks to connect again.
   for (const p of Array.isArray(all.state?.profiles) ? all.state.profiles : []) {

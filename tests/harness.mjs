@@ -6,17 +6,18 @@ import path from 'node:path';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function harness(shots) {
-async function chrome(extDir) {
+async function chrome(extDir, { setup = false } = {}) { // setup: true leaves a new install as it is
   const prof = mkdtempSync(path.join(tmpdir(), 'sd-prof-')), dl = mkdtempSync(path.join(tmpdir(), 'sd-dl-'));
   mkdirSync(path.join(prof, 'Default'));
   writeFileSync(path.join(prof, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dl, prompt_for_download: false }, savefile: { default_directory: dl } }));
-  const c = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
-  let id = 0, buf = ''; const wait = new Map(), errors = [];
+  const c = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean), '--use-mock-keychain', '--password-store=basic', '--no-first-run', `--user-data-dir=${prof}`, '--enable-unsafe-extension-debugging', '--remote-debugging-pipe', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  let id = 0, buf = ''; const wait = new Map(), errors = [], parsed = [];
   c.stdio[4].on('data', (d) => {
     buf += d; let i;
     while ((i = buf.indexOf('\0')) >= 0) {
       const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
       if (m.id) { const w = wait.get(m.id); wait.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); }
+      else if (m.method === 'Debugger.scriptParsed') parsed.push([m.sessionId, m.params.url]);
       else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
     }
   });
@@ -27,6 +28,8 @@ async function chrome(extDir) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     await send('Runtime.enable', {}, sessionId); await send('Page.enable', {}, sessionId);
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(self===top){const h=setInterval(()=>dispatchEvent(new Event("resize")),4);setTimeout(()=>clearInterval(h),900)}' }, sessionId);
+    // A new install opens the first-minute setup (tests/setup.mjs checks it): mark it done everywhere else.
+    if (!setup) await send('Page.addScriptToEvaluateOnNewDocument', { source: "globalThis.chrome?.storage?.local.set({setup:'done'})" }, sessionId);
     // No test asks GitHub for real: the release check gets whatever the test put in localStorage.testRelease
     // ({ tag } or { status }), and behaves as offline otherwise. Every ask is counted.
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const real=fetch.bind(globalThis);globalThis.fetch=(u,o)=>{if(!String(u?.url||u).startsWith('https://api.github.com/repos/nxbeeeel/startdeck/'))return real(u,o);localStorage.testAsks=+(localStorage.testAsks||0)+1;localStorage.testSent=JSON.stringify([String(u),o]);const f=JSON.parse(localStorage.testRelease||'null');return f?Promise.resolve(new Response(JSON.stringify({tag_name:f.tag}),{status:f.status||200})):Promise.reject(new TypeError('Failed to fetch'));};}` }, sessionId);
@@ -39,6 +42,12 @@ async function chrome(extDir) {
     };
     return {
       ev,
+      // The script files this tab has loaded (resource timing leaves out an extension's own files).
+      scripts: async () => {
+        parsed.length = 0;
+        await send('Debugger.enable', {}, sessionId); await sleep(200); await send('Debugger.disable', {}, sessionId);
+        return parsed.filter((p) => p[0] === sessionId && p[1].includes('/js/')).map((p) => p[1].split('/').pop());
+      },
       until: async (e, ms = 8000) => { const end = Date.now() + ms; let v; while (!(v = await ev(e)) && Date.now() < end) await sleep(150); return v; },
       shot: async (n) => { if (shots) writeFileSync(path.join(shots, n + '.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64')); },
       size: (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId),

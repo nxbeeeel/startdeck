@@ -1,8 +1,9 @@
 import { note } from './quiet-errors.js'; // first: keeps handled failures off chrome://extensions
+import { BROWSER } from './browser-name.js';
 import { deskScreen, screenWords, SCREEN_STYLES, DEFAULT_WORDS } from './desk-screen.js';
 import * as store from './store.js';
 import {
-  normalizeUrl, prettyName, scanPage, resolveIcon, APP_STORE, resolveLocalIcon,
+  isSafeUrl, normalizeUrl, prettyName, scanPage, resolveIcon, APP_STORE, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
 import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
@@ -43,6 +44,11 @@ const DEFAULT_SETTINGS = {
   barScale: 100,       // % size of the app bar and its icons
   showAdvanced: false,
   widgetsShown: true,      // top-right button shows / hides widgets
+  widgetsButton: true,     // top bar: show that button
+  googleApps: false,       // top bar: the Google apps button
+  laterOn: false,          // "Save for later": its button and the right-click menu (background.js)
+  nightButton: true,       // top bar: show the night mode button
+  minimalUI: false,        // hide the top bar, Settings and + until the mouse is over them
   searchOn: true,          // search bar above the bar / Keep watching
   searchEngine: 'default',  // last service used in the search bar
   watchOn: true,           // Keep watching row; off gives widgets more room
@@ -73,6 +79,32 @@ const WATCH_SERVICES = [
   { id: 'hotstar', name: 'JioHotstar', setting: 'watchHotstar', color: '#1f6fe5', match: /hotstar\.com/i },
 ];
 const watchKey = (id) => 'watch:' + id;
+
+// The buttons at the top right, each with a switch in Settings → Top bar. To add one: the button in
+// newtab.html (.top-actions), an entry here, its `off-<id>` / `tb-no-<id>` rules in styles.css, and
+// its place in fitTopbar's list of what goes first in narrow windows.
+const TOP_BUTTONS = [
+  { id: 'later', setting: 'laterOn', name: 'Saved for later' }, // off until turned on: its own switch below
+  { id: 'gapps', setting: 'googleApps', name: 'Google apps', hint: 'A menu of Drive, Gmail and more. Google is only contacted when you open it' },
+  { id: 'widgets', setting: 'widgetsButton', name: 'Widgets', hint: 'Shows or hides all your widgets' },
+  { id: 'night', setting: 'nightButton', name: 'Night mode', hint: 'Dims the wallpaper' },
+];
+const shownButtons = () => TOP_BUTTONS.filter((b) => state.settings[b.setting] !== false);
+
+// "Save for later" needs Chrome's permission for the right-click menu: asked by the click that turns
+// it on, and given back when it is turned off.
+async function setLaterOn(on) {
+  const ok = on ? await chrome.permissions.request({ permissions: ['contextMenus'] }).catch(() => false) : false;
+  state.settings.laterOn = ok;
+  applyTypeStyle(); fitTopbar(); save(); settingsUI.refresh();
+  if (!on) {
+    await chrome.contextMenus?.removeAll();
+    await chrome.permissions.remove({ permissions: ['contextMenus'] }).catch(() => {});
+  }
+}
+// Allowing Gmail from that menu is only to show who is signed in: it doesn't add the Gmail widget by itself.
+const openGoogleApps = async () => (await import('./google-apps.js')).toggleGoogleApps({ allowed: () => { state.gaccAdded = true; save(); } });
+const openLater = async () => (await import('./later-panel.js')).toggleLater({ newTab: () => !!state.settings.appsNewTab });
 const watchAllowed = new Set(); // services Chrome lets us read (Settings → Keep watching)
 async function readWatchAllowed() {
   for (const svc of WATCH_SERVICES) {
@@ -119,7 +151,7 @@ function loadClock(st = state) {
 let rolledDaily = false; // normalize() moved a picture on: save it
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'deskScreen', 'deskWords'];
+const SHARED_KEYS = ['minimalUI', 'laterOn', 'searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'deskScreen', 'deskWords'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -246,6 +278,10 @@ function applyTypeStyle() {
   setClock24(st.clock24); // widgets, weather and Notes follow the clock's 12/24-hour choice
   root.setProperty('--bar-scale', st.barScale / 100);
   document.body.classList.toggle('clock-mini', !!st.clockMini);
+  for (const b of TOP_BUTTONS) document.body.classList.toggle(`off-${b.id}`, st[b.setting] === false);
+  $('#laterBtn').hidden = !st.laterOn; // hidden in the page itself, so it never flashes for those without it
+  $('#gappsBtn').hidden = !st.googleApps;
+  document.body.classList.toggle('minimal', !!st.minimalUI);
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
   if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
@@ -297,7 +333,7 @@ function freshState() {
 // Older versions had "Person 1 / Person 2" profiles: turn them into Chill / Work,
 // keeping every app (anything from extra profiles goes into Work).
 function migrate(st) {
-  if (st.v >= 2 && MODES.every((m) => st.profiles.some((p) => p.id === m.id))) return st;
+  if (st.v >= 2 && st.profiles?.length) return st;
   const old = st.profiles || [];
   const chillApps = old[0]?.apps || [];
   const workApps = old.slice(1).flatMap((p) => p.apps || []);
@@ -438,7 +474,7 @@ function renderProfiles() {
 // 2. the small clock drops the date,
 // 3. the night button goes, then 4. the widgets button, and the small clock moves to the right end.
 // The small clock stays centred until then.
-const TB_CLASSES = ['tb-compact', 'tb-no-date', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right'];
+const TB_CLASSES = ['tb-compact', 'tb-no-date', 'tb-no-later', 'tb-no-gapps', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right'];
 function fitTopbar() {
   const body = document.body, nav = $('#profiles'), time = $('.time');
   if (!state || !time) return;
@@ -458,13 +494,13 @@ function fitTopbar() {
   };
   const withDate = mini ? span([...time.children]) : 0;
   const timeOnly = mini ? span([clockEl]) : 0;
-  const levels = mini
-    ? [[], ['tb-compact'], ['tb-compact', 'tb-no-date'], ['tb-compact', 'tb-no-date', 'tb-no-night'],
-      ['tb-compact', 'tb-no-date', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right']]
-    : [[], ['tb-compact'], ['tb-compact', 'tb-no-night'], ['tb-compact', 'tb-no-night', 'tb-no-widgets']];
+  // each step gives up one more thing than the one before
+  const steps = ['tb-compact', ...(mini ? ['tb-no-date'] : []), 'tb-no-later', 'tb-no-gapps', 'tb-no-night', 'tb-no-widgets'];
+  const levels = [[], ...steps.map((_, i) => steps.slice(0, i + 1))];
+  if (mini) levels[levels.length - 1].push('tb-clock-right');
   const fits = (lv) => {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
-    const nBtn = (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
+    const nBtn = shownButtons().filter((b) => !lv.includes(`tb-no-${b.id}`)).length;
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
     if (!mini) return pad + left + room + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
@@ -552,6 +588,8 @@ function applyWidgetsShown() {
   b.title = on ? 'Hide widgets' : 'Show widgets';
   b.setAttribute('aria-label', b.title);
 }
+$('#laterBtn').addEventListener('click', openLater);
+$('#gappsBtn').addEventListener('click', openGoogleApps);
 $('#widgetsBtn').addEventListener('click', () => {
   state.settings.widgetsShown = state.settings.widgetsShown === false;
   applyWidgetsShown();
@@ -905,6 +943,20 @@ dock.addEventListener('dragend', () => {
 
 const menu = $('#menu');
 let menuApp = null;
+const otherModes = () => (modesOn() ? state.profiles.filter((p) => p.id !== state.activeProfile).map((p) => ({ id: p.id, name: p.name })) : []);
+function menuItem(act, text, mode) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.setAttribute('role', 'menuitem');
+  b.dataset.act = act; b.textContent = text;
+  if (mode) b.dataset.mode = mode;
+  return b;
+}
+// Fill the menu's "Move to" spot. `only` hides everything else, so the list of modes takes the menu's place.
+function showMenuModes(items, only = false) {
+  const box = $('#menuModes');
+  box.replaceChildren(...items);
+  for (const el of menu.children) if (el !== box) el.hidden = only;
+}
 dock.addEventListener('contextmenu', (e) => {
   const t = e.target.closest('.tile[data-id]');
   if (!t) return;
@@ -914,8 +966,9 @@ dock.addEventListener('contextmenu', (e) => {
   const idx = apps.indexOf(menuApp);
   menu.querySelector('[data-act="left"]').disabled = idx === 0;
   menu.querySelector('[data-act="right"]').disabled = idx === apps.length - 1;
-  const other = state.profiles.find((p) => p.id !== state.activeProfile);
-  menu.querySelector('[data-act="swap-mode"]').textContent = `Move to ${other.name}`;
+  // Other modes: "Move to Work" when there's one, "Move to…" (then pick) when there are several.
+  const others = otherModes();
+  showMenuModes(others.length > 1 ? [menuItem('move-to', 'Move to…')] : others.map((m) => menuItem('swap-mode', `Move to ${m.name}`, m.id)));
   menu.hidden = false;
   const { innerWidth: W, innerHeight: H } = window;
   const mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -929,8 +982,20 @@ document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.cont
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) closeMenu(); });
 window.addEventListener('blur', closeMenu);
 menu.addEventListener('click', async (e) => {
-  const act = e.target.closest('button')?.dataset.act;
+  const button = e.target.closest('button');
+  const act = button?.dataset.act;
   if (!act || !menuApp) return;
+  if (act === 'move-to') {
+    // Swap the menu for the list of modes, in place. It sits above the pointer, so its bottom edge stays put.
+    const bottom = menu.getBoundingClientRect().bottom;
+    const title = document.createElement('div');
+    title.className = 'ctx-title'; title.textContent = 'Move to';
+    showMenuModes([title, ...otherModes().map((m) => menuItem('swap-mode', m.name, m.id))], true);
+    const mh = menu.offsetHeight;
+    menu.style.top = Math.max(8, Math.min(bottom - mh, window.innerHeight - mh - 8)) + 'px';
+    menu.querySelector('[data-act="swap-mode"]')?.focus();
+    return;
+  }
   closeMenu();
   const apps = profile().apps;
   const i = apps.indexOf(menuApp);
@@ -954,7 +1019,8 @@ menu.addEventListener('click', async (e) => {
       break;
     }
     case 'swap-mode': {
-      const other = state.profiles.find((p) => p.id !== state.activeProfile);
+      const other = state.profiles.find((p) => p.id === button.dataset.mode && p.id !== state.activeProfile);
+      if (i < 0 || !other) break;
       apps.splice(i, 1);
       other.apps.push(menuApp);
       save(); renderDock();
@@ -1202,8 +1268,7 @@ function pumpPop() {
         const { bare, ...icon } = res;
         popIcons[host] = { at: Date.now(), icon, bare: bare || '' };
         savePopIcons();
-        const img = $('#popGrid').querySelector(`[data-host="${host}"] img`);
-        if (img) { img.src = bare || popSrc(icon); img.parentElement.classList.add('full'); }
+        for (const img of document.querySelectorAll(`.pop-grid [data-host="${host}"] img`)) { img.src = bare || popSrc(icon); img.parentElement.classList.add('full'); }
       })
       .catch(() => {})
       .finally(() => { popRunning--; popPending.delete(host); pumpPop(); });
@@ -1332,21 +1397,25 @@ $('#asAdd').addEventListener('submit', async (e) => {
   await renderDock();
 });
 
-async function renderPopular({ fan = false } = {}) {
-  const sets = $('#popSets');
+async function renderPopular({ fan = false, grid = $('#popGrid'), sets = $('#popSets') } = {}) {
   sets.innerHTML = '';
   for (const [id, label] of [['chill', 'Chill picks'], ['work', 'Work picks']]) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
     b.setAttribute('aria-checked', String(popSet === id));
-    b.addEventListener('click', () => { if (popSet === id) return; popSet = id; renderPopular({ fan: true }); });
+    b.setAttribute('aria-pressed', String(popSet === id));
+    b.addEventListener('click', async () => {
+      if (popSet === id) return;
+      popSet = id;
+      await renderPopular({ fan: true, grid, sets });
+      sets.querySelector('[aria-checked="true"]')?.focus(); // the buttons were drawn again
+    });
     sets.append(b);
   }
   $('#popTitle').textContent = modesOn() ? `Popular apps · adding to ${profile().name}` : 'Popular apps';
   const have = new Map(profile().apps.map((a) => [hostOf(a.url), a]));
   const cache = await loadPopIcons();
-  const grid = $('#popGrid');
   grid.innerHTML = '';
   grid.append(notesPopItem());
   for (const [name, url] of POPULAR[popSet]) {
@@ -1365,8 +1434,15 @@ async function renderPopular({ fan = false } = {}) {
     b.querySelector('.pop-name').textContent = name;
     const img = b.querySelector('img');
     img.referrerPolicy = 'strict-origin-when-cross-origin';
-    img.src = hit ? popSrc(hit) : `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
-    img.onerror = () => { img.onerror = null; img.parentElement.classList.add('full'); img.src = letterTile(name); };
+    const stand = () => { img.onload = img.onerror = null; img.parentElement.classList.add('full'); img.src = letterTile(name); };
+    const guess = (d) => `https://www.google.com/s2/favicons?domain=${d}&sz=64`;
+    img.onerror = stand;
+    // Google answers "no icon" with a tiny globe: ask once by full address, then use a letter.
+    if (!hit) img.onload = () => {
+      if (img.naturalWidth > 16) return;
+      if (img.src === guess(host)) img.src = guess(`https://${host}`); else stand();
+    };
+    img.src = hit ? popSrc(hit) : guess(host);
     if (!popFresh(saved)) queuePopIcon(name, url, host);
     b.addEventListener('click', async () => {
       if (b.classList.contains('added')) {
@@ -1465,6 +1541,7 @@ const ICON = {
   wallpaper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-8 4 5 2.5-3L21 18z"/><circle cx="16.5" cy="7" r="1.6"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>',
+  topbar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/><path d="M14 7h.01M17.5 7h.01" stroke-width="2.4" stroke-linecap="round"/></svg>',
   bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="2.5"/><rect x="5" y="4" width="5" height="5" rx="1.5"/><rect x="14" y="4" width="5" height="5" rx="1.5"/></svg>',
   watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10 9l4 2-4 2z" fill="currentColor"/><path d="M8 20h8" stroke-linecap="round"/></svg>',
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.5v1M3 8h1M4.6 4.1l.7.7"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19z"/></svg>',
@@ -1628,6 +1705,41 @@ const SETTINGS = [
     ],
   },
   {
+    id: 'topbar',
+    title: 'Top bar',
+    icon: ICON.topbar,
+    summary: () => shownButtons().map((b) => b.name).concat(state.settings.minimalUI ? 'Minimal look' : []).join(', ') || 'No buttons',
+    items: [
+      ...TOP_BUTTONS.filter((b) => b.id !== 'later').map((b) => ({ type: 'toggle', key: b.setting, label: `${b.name} button`, hint: b.hint, onChange: () => { applyTypeStyle(); settingsUI.refresh(); } })),
+      // With its button hidden, what the button does is still reachable here.
+      {
+        type: 'toggle', key: 'widgetsShown', label: 'Show widgets', hint: 'Its button is hidden, so it’s here instead',
+        when: () => state.settings.widgetsButton === false, onChange: () => applyWidgetsShown(),
+      },
+      {
+        type: 'toggle', key: 'night', label: 'Night mode', hint: 'Its button is hidden, so it’s here instead',
+        when: () => state.settings.nightButton === false, onChange: () => applyNight(),
+      },
+      {
+        type: 'buttons', label: 'Google apps menu', when: () => !!state.settings.googleApps,
+        buttons: [{ label: 'Open', onClick: () => { closeSettings(); openGoogleApps(); } }],
+      },
+      {
+        type: 'toggle', label: 'Save for later', hint: () => `Adds “Save for later” to the right-click menu, and a button here for what you saved. ${BROWSER} asks for permission when you turn it on`,
+        get: () => !!state.settings.laterOn, set: (v) => { setLaterOn(v); },
+      },
+      {
+        type: 'buttons', label: 'Saved pages', when: () => !!state.settings.laterOn,
+        buttons: [{ label: 'Open', onClick: () => { closeSettings(); openLater(); } }],
+      },
+      {
+        type: 'toggle', key: 'minimalUI', label: 'Minimal look',
+        hint: 'Hides the mode switch, top-right buttons, Settings and +. Point at them, or press Tab, to show them',
+        onChange: () => { applyTypeStyle(); settingsUI.refresh(); },
+      },
+    ],
+  },
+  {
     id: 'appbar',
     title: 'App bar',
     icon: ICON.bar,
@@ -1646,7 +1758,7 @@ const SETTINGS = [
         hint: 'Keeps this page open behind them', onChange: () => renderDock(),
       },
       {
-        type: 'toggle', label: 'Use App Store icons', hint: 'Sharper app icons. Chrome asks you once, for Apple’s search only',
+        type: 'toggle', label: 'Use App Store icons', hint: `Sharper app icons. ${BROWSER} asks you once, for Apple’s search only`,
         get: () => appStoreOn,
         set: (v) => { (v ? access.requestAccess(APP_STORE) : access.dropAccess(APP_STORE)).then(checkAppStore); },
       },
@@ -1809,7 +1921,7 @@ const SETTINGS = [
         },
       },
       {
-        type: 'buttons', label: 'Start over', hint: 'Apps, modes, widgets, notes, wallpapers and settings',
+        type: 'buttons', label: 'Start over', hint: 'Apps, modes, widgets, notes, saved pages, wallpapers and settings',
         buttons: [{ label: 'Reset everything', kind: 'danger-ghost', onClick: resetEverything }],
       },
     ],
@@ -1833,7 +1945,7 @@ const SETTINGS = [
         type: 'buttons', label: 'Updates',
         hint: () => {
           if (folderInstall) return newRelease ? `Startdeck ${newRelease} is on GitHub` : 'This copy is from GitHub. Startdeck checks there for a new version once a day';
-          return updateReady ? `Startdeck ${updateReady} is ready` : 'Chrome updates Startdeck by itself';
+          return updateReady ? `Startdeck ${updateReady} is ready` : `${BROWSER} updates Startdeck by itself`;
         },
         buttons: [
           { label: 'Check now', onClick: async () => {
@@ -1841,7 +1953,7 @@ const SETTINGS = [
             let r = null;
             try { r = await chrome.runtime.requestUpdateCheck(); } catch { /* a preview */ }
             if (r?.status === 'update_available') { updateReady = r.version || updateReady; showUpdate(); }
-            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Startdeck ${appVersion}` : 'Chrome checks for new versions by itself every few hours.' });
+            else uiAlert({ title: r?.status === 'no_update' ? 'You have the latest version' : 'Couldn’t check right now', message: r?.status === 'no_update' ? `Startdeck ${appVersion}` : `${BROWSER} checks for new versions by itself every few hours.` });
           } },
         ],
       },
@@ -1849,6 +1961,19 @@ const SETTINGS = [
         type: 'buttons', label: 'Automatic updates', when: () => folderInstall,
         hint: 'The Chrome Web Store version updates by itself. Export a backup here first, then import it there',
         buttons: [{ label: 'Open the store', onClick: () => window.open(release.STORE_PAGE, '_blank', 'noopener') }],
+      },
+      {
+        type: 'buttons', label: 'Startdeck is open source',
+        buttons: [
+          { label: 'Source code on GitHub', onClick: () => window.open('https://github.com/nxbeeeel/startdeck', '_blank', 'noopener') },
+          { label: 'Report a problem', onClick: () => window.open('https://github.com/nxbeeeel/startdeck/issues', '_blank', 'noopener') },
+          { label: 'Rate it in the store', onClick: () => window.open(release.STORE_PAGE + '/reviews', '_blank', 'noopener') },
+        ],
+      },
+      {
+        type: 'buttons', label: 'Setup',
+        hint: 'Pick apps, a wallpaper and widgets again. Nothing is removed unless you untick it',
+        buttons: [{ label: 'Run setup again', onClick: () => runSetup({ again: true }) }],
       },
       {
         type: 'custom',
@@ -1895,7 +2020,7 @@ async function exportBackup() {
 async function resetEverything() {
   if (!(await uiConfirm({
     title: 'Reset everything?',
-    message: 'Startdeck goes back to brand new. Apps, modes, widgets, notes, wallpapers and settings are removed. This can’t be undone.',
+    message: 'Startdeck goes back to brand new. Apps, modes, widgets, notes, saved pages, wallpapers and settings are removed. This can’t be undone.',
     confirmLabel: 'Reset everything',
     danger: true,
   }))) return;
@@ -1924,10 +2049,12 @@ function checkBackup(data) {
     if (!obj(p) || typeof p.id !== 'string' || !p.id || p.id.length > 60) throw new Error('bad mode');
     if (p.apps != null && !Array.isArray(p.apps)) throw new Error('bad apps');
     if (p.widgets != null && !Array.isArray(p.widgets)) throw new Error('bad widgets');
-    p.apps = (p.apps || []).filter((a) => obj(a) && typeof a.id === 'string' && typeof a.url === 'string');
+    p.apps = (p.apps || []).filter((a) => obj(a) && typeof a.id === 'string' && (a.builtin === 'notes' || isSafeUrl(a.url)));
+    for (const a of p.apps) if (a.builtin === 'notes') a.url = NOTES_URL;
     // Unknown widget types are skipped so the rest of the backup still imports.
     p.widgets = (p.widgets || []).filter((w) => obj(w) && typeof w.id === 'string' && typeof w.type === 'string' && isKnownWidget(w.type));
     if (typeof p.name !== 'string') p.name = p.id;
+    for (const w of p.widgets) if (w.type === 'ghrepo' && w.data) delete w.data.token; // a token is never kept on a widget
   }
   if (st.settings != null && !obj(st.settings)) throw new Error('bad settings');
   if (!st.profiles.some((p) => p.id === st.activeProfile)) st.activeProfile = st.profiles[0].id;
@@ -1938,6 +2065,8 @@ function checkBackup(data) {
   for (const [k, v] of Object.entries(data)) {
     if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
   }
+  if (Array.isArray(data['gapps:favs'])) out['gapps:favs'] = data['gapps:favs'].filter((n) => typeof n === 'string').slice(0, 100);
+  if (Array.isArray(data.later)) out.later = data.later.filter((x) => obj(x) && isSafeUrl(x.url)).slice(0, 200);
   return out;
 }
 
@@ -1952,6 +2081,42 @@ async function importBackup(file) {
   await store.set(data);
   location.reload();
 }
+
+/* ---------- first-minute setup (js/first-setup.js, fetched only when it is shown) ---------- */
+async function runSetup({ again = false } = {}) {
+  try {
+    const { openSetup } = await import('./first-setup.js');
+    closeSettings();
+    setDrawer(false);
+    popSet = state.activeProfile === 'work' ? 'work' : 'chill';
+    openSetup({
+      modeName: () => (modesOn() ? profile().name : ''),
+      modeId: () => state.activeProfile,
+      closed: again ? () => $('#settingsBtn').focus() : null, // the button that started it is out of sight
+      renderApps: (grid, sets) => renderPopular({ grid, sets }),
+      wallpapers: () => Object.entries(BUILTINS).map(([id, b]) => ({ id, name: b.name, thumb: b.thumb })),
+      wallpaper: () => profile().wallpaper || 'builtin',
+      useWallpaper,
+      widgetInfo: (type) => WIDGET_TYPES[type],
+      widgetList: () => (profile().widgets = profile().widgets || []),
+      addWidget: (type) => {
+        if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); save(); }
+        widgets.add(type);
+      },
+      removeWidgets: (type) => {
+        profile().widgets = profile().widgets.filter((w) => w.type !== type);
+        save();
+        widgets.render();
+      },
+    });
+  } catch (e) { note('Setup could not open', e); }
+}
+
+/* ---------- share (js/share.js, fetched only when asked for) ---------- */
+const share = () => import('./share.js').then((m) => m.openShare()).catch((e) => note('Share could not open', e));
+$('#shareBtn').addEventListener('click', share);
+$('#shareLine .share-go').addEventListener('click', share);
+$('#shareLine .share-x').addEventListener('click', () => { $('#shareLine').hidden = true; store.set({ noshare: true }); });
 
 function initSettings() {
   settingsUI = buildSettings($('#settingsBody'), SETTINGS, {
@@ -2910,21 +3075,22 @@ const widgets = createWidgetLayer({
   apps: { all: () => profile().apps, onBar: barApps, icon: iconSrc, changed: () => renderDock() },
   // The other modes, for a widget's right-click "Move to …".
   modes: {
-    others: () => (modesOn() ? state.profiles.filter((p) => p.id !== state.activeProfile).map((p) => ({ id: p.id, name: p.name })) : []),
+    others: otherModes,
     listOf: (id) => { const p = state.profiles.find((x) => x.id === id); return p ? (p.widgets = p.widgets || []) : null; },
   },
   // Imaginary rounded rectangle: under the mode switcher, above the Keep watching cards and bar.
-  // Left and right edges line up with the mode switcher and the night button.
+  // Left and right edges line up with the mode switcher and the top-right buttons (or where they
+  // would be: hiding them must not move the widgets).
   // { noWatch: true } measures as if Keep watching were off (hidden for a moment in the same
   // frame, so nothing flashes): the widget limit never counts its space.
   getBounds: ({ noWatch = false } = {}) => {
-    const topEl = $('#profiles').hidden ? $('#nightBtn') : $('#profiles');
-    const right = $('#nightBtn').getBoundingClientRect().right || innerWidth - 16;
+    const bar = $('.topbar').getBoundingClientRect(); // 22px above and below its buttons, 26px at the sides
+    const right = bar.right - 26;
     const left = $('#profiles').hidden ? innerWidth - right : $('#profiles').getBoundingClientRect().left;
     return {
       left,
       right,
-      top: topEl.getBoundingClientRect().bottom + 14,
+      top: ($('#profiles').hidden ? bar.bottom - 22 : $('#profiles').getBoundingClientRect().bottom) + 14,
       bottom: (noWatch ? dockTopWithoutWatch() : dockStack.getBoundingClientRect().top) - 14,
     };
   },
@@ -3099,7 +3265,8 @@ async function renderAccess(el) {
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
-  const got = await store.get('state');
+  const got = await store.get(['state', 'setup', 'noshare']);
+  const brandNew = !got.state?.profiles && !got.setup; // never set up here: offer the first-minute setup
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
   if (state !== got.state || firstNotes || rolledDaily) await store.set({ state });
@@ -3121,6 +3288,8 @@ async function boot() {
   // The widgets' area ends above the bar and Keep watching: lay them out once those are drawn.
   await renderContinue().catch(() => {});
   showWidgetsFirst();
+  if (brandNew) runSetup();
+  $('#shareLine').hidden = !!got.noshare;
   refreshWeather();
   addGoogleFolder();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
@@ -3129,7 +3298,7 @@ async function boot() {
   setTimeout(() => readRelease(), 1200);
   autoBackup.initBackups();
 
-  setTimeout(() => { booted = true; }, 600);
+  setTimeout(() => { booted = true; document.body.classList.add('settled'); }, 600);
   // Notes opens from its tile, search or a folder via #notes.
   const notesFromHash = () => {
     if (location.hash !== '#notes') return;
@@ -3140,6 +3309,7 @@ async function boot() {
   notesFromHash();
   // Keep several open tabs in sync, and pick up Prime Video progress live.
   store.onChange(async (changes) => {
+    if (changes.noshare) $('#shareLine').hidden = !!changes.noshare.newValue;
     if (changes['upd:ready']?.newValue) readUpdates();
     if (Object.keys(changes).some((k) => k.startsWith('watch:') && k !== 'watch:netflix-art')) renderContinue();
     if (!changes.state || selfWrite) return;

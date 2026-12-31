@@ -174,7 +174,9 @@ const glProject = (s, host) => {
   s = String(s || '').trim();
   if (!s) return '';
   try { if (/^https?:/i.test(s)) s = new URL(s).pathname; } catch { /* keep */ }
-  return s.replace(/^\/+|\/+$/g, '').replace(/\/-\/.*$/, '').replace(new RegExp(`^${(host || '').replace(/^https?:\/\//, '')}/`), '');
+  const prefix = host ? host.replace(/^https?:\/\//, '') + '/' : '';
+  const path = s.replace(/^\/+|\/+$/g, '').replace(/\/-\/.*$/, '');
+  return prefix && path.startsWith(prefix) ? path.slice(prefix.length) : path;
 };
 
 const GL_VIEWS = [
@@ -437,6 +439,7 @@ export const teamWidgets = {
           const submit = async () => {
             let s = site.value.trim();
             if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+            s = s.replace(/^http:\/\//i, 'https://'); // never send a token over plain http
             let origin = null;
             try { origin = new URL(s).origin; } catch { /* below */ }
             const e = email.value.trim(), t = token.value.trim() || auth?.token;

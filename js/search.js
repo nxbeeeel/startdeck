@@ -1,3 +1,5 @@
+import { BROWSER } from './browser-name.js';
+
 // Search bar: one box for your apps and the web.
 // Typing shows matching apps; Enter opens the top app, or searches with the
 // chosen service. Shift+Enter always searches. The chosen service is remembered.
@@ -84,14 +86,14 @@ export function score(app, q) {
 
 export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), addTask = null }) {
   root.innerHTML = `
-    <div class="sr-results" id="srResults" aria-live="polite"><div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
+    <div class="sr-results" id="srResults" aria-live="polite"><button type="button" class="sr-answer" hidden><span class="sr-sum"></span><span class="sr-eq" aria-hidden="true">=</span><span class="sr-value"></span><span class="sr-copy">Copy</span></button><div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
     <div class="sr-menu" id="srMenu" role="listbox" aria-label="Search with"></div>
     <div class="sr-bar">
       <span class="sr-glass-icon">${ICON.search}</span><button type="button" class="sr-engine" aria-label="Choose where to search" aria-haspopup="listbox"><span class="sr-ename"></span><span class="sr-chev">${ICON.chev}</span></button>
       <input type="text" class="sr-input" placeholder="Search" spellcheck="false" autocomplete="off" aria-label="Search apps and the web">
       <span class="sr-go" aria-hidden="true">${ICON.arrow}</span>
     </div>
-    <div class="sr-hint"><div class="sr-hint-inner"></div></div>`;
+    <div class="sr-hint"><div class="sr-hint-inner"></div></div><span class="sr-say" role="status"></span>`;
   const bar = root.querySelector('.sr-bar');
   const input = root.querySelector('.sr-input');
   const engineBtn = root.querySelector('.sr-engine');
@@ -105,13 +107,44 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   let lastKey = '';
   let flash = '';         // "Added to …", shown for a moment after a task is saved
   let flashTimer;
+  const answerRow = results.querySelector('.sr-answer');
+  let answers = null;     // js/answers.js, fetched the first time a number is typed
+  let answering = null;
+  let found = null;       // the answer on show
+
+  /* ---------- sums and units ---------- */
+  function showAnswer() {
+    const text = input.value;
+    if (!answers && /\d/.test(text)) {
+      // Whatever is typed by the time it arrives is what gets worked out, never older text.
+      answering ||= import('./answers.js').then((m) => { answers = m; if (root.classList.contains('open')) update(); })
+        .catch(() => { answering = null; });
+    }
+    found = answers ? answers.answer(text) : null;
+    answerRow.hidden = !found;
+    if (!found) return;
+    answerRow.querySelector('.sr-sum').textContent = found.sum;
+    answerRow.querySelector('.sr-value').textContent = found.value;
+  }
+  const spoken = root.querySelector('.sr-say');
+  function say(words) {
+    flash = spoken.textContent = words;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { flash = spoken.textContent = ''; renderHint(); }, 2500);
+    renderHint();
+  }
+  answerRow.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box
+  answerRow.addEventListener('click', async () => {
+    if (!found) return;
+    try { await navigator.clipboard.writeText(found.copy); say('Copied'); } catch { say('Couldn’t copy'); }
+  });
 
   const engine = () => ENGINES.find((e) => e.id === getEngine()) || ENGINES[0];
 
   function paintEngine() {
     const e = engine();
     engineName.textContent = e.name;
-    engineBtn.title = e.browser ? 'Searching with the search engine set in Chrome' : `Searching with ${e.name}`;
+    engineBtn.title = e.browser ? `Searching with the search engine set in ${BROWSER}` : `Searching with ${e.name}`;
     input.placeholder = root.classList.contains('open') ? e.ph : 'Search';
   }
 
@@ -137,6 +170,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     hidePlaceholder();
     root.classList.remove('open', 'menu-open', 'has-results');
     if (force) input.value = '';
+    showAnswer();
     matches = [];
     paintEngine();
     renderHint();
@@ -183,7 +217,9 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     // A guess at a misspelling is shown, not picked: Enter still searches.
     if (key !== lastKey) sel = matches[0] && score(matches[0], q) < 30 ? matches.length : 0;
     lastKey = key;
-    root.classList.toggle('has-results', matches.length > 0);
+    showAnswer();
+    results.querySelector('.sr-label').hidden = appsBox.hidden = !matches.length;
+    root.classList.toggle('has-results', matches.length > 0 || !!found);
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
     const next = matches.map((a, i) => {
       const had = prev.get(a.url);
@@ -245,9 +281,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     const list = addTask(text.slice(0, 120));
     if (!list) return; // no room for a to-do widget: it says so itself, and the words stay typed
     input.value = '';
-    flash = `Added to ${list}`;
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { flash = ''; renderHint(); }, 2500);
+    say(`Added to ${list}`);
     update();
     input.focus();
   }
