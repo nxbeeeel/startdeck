@@ -45,7 +45,7 @@ const DEFAULT_SETTINGS = {
   showAdvanced: false,
   widgetsShown: true,      // top-right button shows / hides widgets
   widgetsButton: true,     // top bar: show that button
-  googleApps: false,       // top bar: the Google apps button
+  googleApps: true,        // top bar: the Google apps button (on for new installs; a saved choice is kept)
   laterOn: false,          // "Save for later": its button and the right-click menu (background.js)
   nightButton: true,       // top bar: show the night mode button
   minimalUI: false,        // hide the top bar, Settings and + until the mouse is over them

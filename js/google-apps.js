@@ -1,5 +1,5 @@
 // Google apps launcher: the menu from Chrome's normal new tab page, behind a white Google G.
-// Off until turned on in Settings, Top bar. Fetched only when first opened, styles and all, and
+// On in new installs; its switch is in Settings, Top bar. Fetched only when first opened, styles and all, and
 // nothing is asked of Google before that.
 import * as store from './store.js';
 import { note } from './quiet-errors.js';

@@ -89,7 +89,7 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Top bar and Minimal look** | Hide the top-right buttons you don't use in Settings, Top bar. Turn on Minimal look to hide the controls until you point at them or press Tab. |
 | **Save for later** | Off until you turn it on. Right-click a page or link on any website to save it, and find it behind the bookmark button. |
-| **Google apps menu** | Off until you turn it on. Drive, Gmail and the rest from the top right, with your own favourites. |
+| **Google apps menu** | Drive, Gmail and the rest from the top right, with your own favourites. Google is only contacted when you open it. Turn it off in Settings, Top bar. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. You can also type your mosque’s jamaat times to see them beside the calculated ones. |
 | **Habits** | Up to six daily habits. One click ticks today, with the last seven days and how many days in a row. |
