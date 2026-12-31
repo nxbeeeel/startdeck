@@ -102,7 +102,8 @@ async function setLaterOn(on) {
     await chrome.permissions.remove({ permissions: ['contextMenus'] }).catch(() => {});
   }
 }
-const openGoogleApps = async () => (await import('./google-apps.js')).toggleGoogleApps();
+// Allowing Gmail from that menu is only to show who is signed in: it doesn't add the Gmail widget by itself.
+const openGoogleApps = async () => (await import('./google-apps.js')).toggleGoogleApps({ allowed: () => { state.gaccAdded = true; save(); } });
 const openLater = async () => (await import('./later-panel.js')).toggleLater({ newTab: () => !!state.settings.appsNewTab });
 const watchAllowed = new Set(); // services Chrome lets us read (Settings → Keep watching)
 async function readWatchAllowed() {

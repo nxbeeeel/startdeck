@@ -17,7 +17,7 @@ If you turn on these features, this is saved in the same place:
 - **GitLab, Jira and Pinterest:** the sign-in details or access token you add. They are sent only to that service and are left out of backup files.
 - **Calendar:** the private calendar address you paste. It is left out of backup files.
 - **Save for later:** the address and title of each page you save.
-- **Google apps menu:** which apps you keep as favourites.
+- **Google apps menu:** which apps you keep as favourites. If you press Show my account there, your browser asks for access to Gmail and the menu shows the email signed in.
 - **GitHub repo widget:** the repository you choose and, if you add one, your access token. The token is left out of backup files.
 - **Speed test widget:** your last result and the time of your last test. They are left out of backup files.
 - **Bookmarks widget:** only which folder you chose (its name, and your browser's number and creation date for it). Your bookmark titles and links are read from your browser to show the widget. Startdeck does not save them, send them anywhere or put them in backup files. It does not add, change or delete your bookmarks, although Chrome's permission would allow that. To take the permission back, choose Stop reading bookmarks in the widget's settings.
@@ -44,7 +44,7 @@ Some features need the internet. They contact these services directly from your 
 | Keep watching, if you turn it on | Prime Video and Amazon, Netflix or JioHotstar | Page requests for titles and pictures, made while you are signed in there |
 | New version check, only if you installed from GitHub (at most once a day, and when you press Check now) | GitHub (api.github.com) | A plain request for the newest release number. No Startdeck data is sent. GitHub sees what any web request shows, such as your IP address |
 | Share, only when you click a place | WhatsApp, X, LinkedIn or your email app | A short line about Startdeck and its store link |
-| Google apps menu, only when you open it | Google | Requests for the app pictures |
+| Google apps menu, only when you open it | Google | Requests for the app pictures. After Show my account, also a request to Gmail for the signed-in email |
 | GitHub repo widget, only if you add it | GitHub (api.github.com) | The repository name and, if you add one, your token |
 | Speed test widget, only when you press Start | Cloudflare (speed.cloudflare.com) | Test requests and random data, with no cookies and no results. Cloudflare sees your IP address and the city and network it points to, and says it shortens the address ([its notice](https://speed.cloudflare.com/)). One test uses up to 25 MB |
 | Search | Your browser's search engine, or the service you pick | What you search for |

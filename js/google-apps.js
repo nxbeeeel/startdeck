@@ -3,6 +3,7 @@
 // nothing is asked of Google before that.
 import * as store from './store.js';
 import { note } from './quiet-errors.js';
+import { hasAccess, requestAccess } from './access.js';
 
 // [name, link, icon], in the order of the Google apps menu. The first nine are the favourites.
 const FAVOURITES = [
@@ -130,7 +131,7 @@ function render() {
   const active = panel.contains(document.activeElement) ? document.activeElement : null;
   const name = active?.dataset.name;
   const byKeyboard = active?.matches(':focus-visible');
-  panel.replaceChildren(group('Your favourites', favs, true), group('', ALL.filter((a) => !favs.includes(a)), false));
+  panel.replaceChildren(accountRow(), group('Your favourites', favs, true), group('', ALL.filter((a) => !favs.includes(a)), false));
   panel.scrollTop = top;
   if (active) {
     const same = [...panel.querySelectorAll('.gapp')].find((a) => a.dataset.name === name);
@@ -149,6 +150,10 @@ const CSS = `
   color: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
 }
 #gappsPanel[hidden] { display: none; }
+.gapps-account { display: block; margin: 6px 6px 0; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; overflow-wrap: anywhere; color: rgba(255,255,255,.82); background: rgba(255,255,255,.07); }
+.gapps-ask { width: calc(100% - 12px); border: 0; cursor: pointer; font-family: inherit; text-align: left; }
+.gapps-ask small { display: block; margin-top: 1px; font-size: 11.5px; color: rgba(255,255,255,.6); }
+.gapps-ask:hover, .gapps-ask:focus-visible { background: rgba(255,255,255,.14); }
 .gapps-group + .gapps-group { border-top: 1px solid var(--stroke); margin-top: 8px; padding-top: 8px; }
 .gapps-group h2 { margin: 6px 10px 8px; font-size: 15px; font-weight: 600; }
 .gapps-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -193,15 +198,43 @@ const CSS = `
 .gapp-badge { position: absolute; top: 6px; right: 18px; width: 18px; height: 18px; line-height: 17px; border-radius: 50%; background: #fff; color: #111; font-size: 14px; text-align: center; }
 `;
 
-// Your initial on the Account tile, only if Startdeck may already read which Gmail is signed in.
-async function findInitial() {
-  if (!(await globalThis.chrome?.permissions?.contains({ origins: ['https://mail.google.com/*'] }))) return;
-  const { loadGoogleAccounts } = await import('./google-widget.js');
-  const list = await loadGoogleAccounts();
-  if (!list.length) return;
-  initial = list[0].email[0].toUpperCase();
-  const me = panel.querySelector('.gapp-me');
-  if (me) me.textContent = initial;
+// Who is signed in. Reading it needs access to Gmail, asked only by the "Show my account" button.
+const GMAIL = 'https://mail.google.com/*';
+let account = null; // { allowed, email } once looked up
+let asking = false;
+let onAllowed = () => {};
+
+async function findAccount(force = false) {
+  const allowed = await hasAccess(GMAIL);
+  let email = '';
+  if (allowed) {
+    const { loadGoogleAccounts } = await import('./google-widget.js');
+    email = (await loadGoogleAccounts({ force }))[0]?.email || '';
+  }
+  account = { allowed, email };
+  initial = email ? email[0].toUpperCase() : 'G';
+  if (panel.hasChildNodes()) render();
+}
+
+async function askAccount() {
+  asking = true; // Chrome's question takes the focus: that must not close the menu
+  const ok = await requestAccess(GMAIL); // asked straight from the click
+  asking = false;
+  if (!ok) return;
+  onAllowed();
+  await findAccount(true);
+  panel.querySelector('.gapps-edit')?.focus({ preventScroll: true });
+}
+
+function accountRow() {
+  if (!account) return '';
+  if (!account.allowed) {
+    const b = el('button', { className: 'gapps-account gapps-ask', type: 'button' });
+    b.append(el('span', { textContent: 'Show my account' }), el('small', { textContent: 'Asks for access to Gmail' }));
+    b.addEventListener('click', () => askAccount().catch((e) => note('account not shown', e)));
+    return b;
+  }
+  return el('p', { className: 'gapps-account', textContent: account.email || 'Not signed in to Gmail' });
 }
 
 // Saved favourites, now and whenever another tab changes them.
@@ -233,14 +266,15 @@ async function build() {
     if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); }
   });
   // like Chrome's menu, close when the window or tab loses focus
-  window.addEventListener('blur', () => { if (!panel.hidden) setOpen(false); });
+  window.addEventListener('blur', () => { if (!panel.hidden && !asking) setOpen(false); });
   store.onChange((c) => { if (c[KEY]) syncFavs(); });
   await syncFavs();
-  findInitial().catch((e) => note('no account initial', e));
+  findAccount().catch((e) => note('account not readable', e));
 }
 
 let built = null;
-export async function toggleGoogleApps() {
+export async function toggleGoogleApps(context) {
+  onAllowed = context?.allowed || onAllowed;
   await (built ||= build());
   setOpen(panel.hidden);
 }
