@@ -55,7 +55,7 @@ const CSS = `
   border: 0; padding: 6px 12px; border-radius: 999px; cursor: pointer;
   background: var(--tw-accent); color: #fff; font: 600 12.5px Inter, system-ui, sans-serif;
 }
-.gr-sec .gr-signin { margin-top: 5px; }
+.gr-h .gr-signin { margin-left: auto; align-self: center; padding-block: 4px; letter-spacing: 0; text-transform: none; }
 .widget.type-ghrepo .tw-mark.issue { background: var(--tw-accent); }
 .widget.type-ghrepo .tw-mark.pr { background: transparent; box-shadow: inset 0 0 0 1.6px var(--tw-accent); }
 `;
@@ -409,17 +409,17 @@ function sectionWaiting(data, onConnect, onRetry) {
   sec.append(heading('Waiting on you', n));
   if (data.tokenRefused || data.waitingError === 'refused') {
     sec.append(emptyLine('The token was refused. It may have expired.'));
-    sec.append(actionButton('Reconnect', onConnect));
+    sec.firstChild.append(actionButton('Reconnect', onConnect));
     return sec;
   }
   if (data.waitingError) {
     sec.append(emptyLine('Couldn’t load what’s waiting on you.'));
-    sec.append(actionButton('Try again', onRetry));
+    sec.firstChild.append(actionButton('Try again', onRetry));
     return sec;
   }
   if (!data.waiting) {
     sec.append(emptyLine('Sign in to see review requests, mentions and failing checks.'));
-    sec.append(actionButton('Sign in', onConnect));
+    sec.firstChild.append(actionButton('Sign in', onConnect));
     return sec;
   }
   if (!data.waiting.length) {
