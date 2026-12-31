@@ -10,11 +10,12 @@ let bad = 0;
 const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 
 // The line: bytes per millisecond each way, the delay, and how it answers. All requests share it.
-const line = { down: 5000, up: 2500, ping: 40, status: 200 };
+const line = { down: 5000, up: 2500, ping: 40, status: 200, each: Infinity }; // each: the most one request gets
 let asks = [], busy = { down: 0, up: 0 };
-const turn = (way, bytes) => { // when this many bytes would have got through
+const turn = (way, bytes, own) => { // when this many bytes would have got through
   busy[way] = Math.max(busy[way], performance.now()) + bytes / line[way];
-  return new Promise((r) => setTimeout(r, busy[way] - performance.now()));
+  own.at = Math.max(own.at || 0, performance.now()) + bytes / line.each;
+  return new Promise((r) => setTimeout(r, Math.max(busy[way], own.at) - performance.now()));
 };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -24,15 +25,16 @@ const server = http.createServer(async (req, res) => {
   asks.push(ask);
   if (line.status !== 200) return res.writeHead(line.status, head).end();
   if (url.pathname === '/__up') {
-    for await (const c of req) ask.bytes += c.length;
-    await turn('up', ask.bytes);
+    const own = {}; // taken in as it arrives, so requests side by side share the line, as they do for real
+    for await (const c of req) { ask.bytes += c.length; await turn('up', c.length, own); }
     return res.writeHead(200, head).end();
   }
   if (!ask.bytes) await sleep(line.ping);
   res.writeHead(200, { ...head, 'Content-Length': ask.bytes });
+  const own = {};
   for (let left = ask.bytes; left > 0 && !res.destroyed; left -= 65536) {
     const n = Math.min(65536, left);
-    await turn('down', n);
+    await turn('down', n, own);
     res.write(Buffer.alloc(n));
   }
   res.end();
@@ -79,7 +81,7 @@ try {
   check('about ten seconds', performance.now() - began < 12000);
   check('at most 25 MB asked for', asked() <= 25e6 && asked() > 15e6, asked());
   check('no cookies, no referrer', (await t.ev("sent.every((s)=>s[1]==='omit'&&s[2]==='no-referrer')")) && asks.every((a) => !a.headers.cookie && !a.headers.referer));
-  check('called an estimate, with the time', /estimate, tested just now/.test(await note()), await note());
+  check('says it is a short test, with the time', /short test, just now\. Other tests may read higher/.test(await note()), await note());
   check('the result is not in a backup', !/speed:/.test(await t.ev("import('./js/backup.js').then((m)=>m.backupText())")));
   await t.shot('speed-done');
 
@@ -90,6 +92,13 @@ try {
   Object.assign(line, { down: 1e5, up: 1e5, ping: 1 });
   await again(); await sleep(300); await idle();
   check('a fast line stays within the cap', asked() <= 25e6, asked());
+
+  // one connection gets little, the whole line much more: both ways must use several at once
+  Object.assign(line, { down: 2500, up: 2500, ping: 40, each: 500 });
+  await again(); await sleep(300); await idle();
+  [down, up] = (await nums()).map(Number);
+  check('several connections at once find the whole line', down > 16 && down < 23 && up > 16 && up < 23, [down, up].join(' '));
+  line.each = Infinity;
 
   // a very slow line: little is asked for, and it still ends
   Object.assign(line, { down: 60, up: 40, ping: 20 });

@@ -40,7 +40,7 @@ function onlyTimeUp(e, stop) {
 }
 
 async function delay(stop) {
-  const signal = within(stop, 4000);
+  const signal = within(stop, 6000); // a busy line can take seconds to answer at first
   const times = [];
   try {
     for (let i = 0; i < 7; i++) {
@@ -55,59 +55,78 @@ async function delay(stop) {
   return times.sort((a, b) => a - b)[times.length >> 1];
 }
 
+// One connection seldom fills a line, so each way runs six side by side (two on a slow line).
+// What moved is noted as parts, [from, to, bytes], and the speed is read after the slow start,
+// up to the moment the first of the six has nothing more to do.
+const FILL = 3000; // no new requests after this
+const clamp = (n) => Math.round(Math.min(2e6, Math.max(25000, n)));
+
+async function together(stop, first, budget, move) {
+  const failed = new AbortController();
+  const signal = AbortSignal.any([within(stop, 4500), failed.signal]);
+  const began = performance.now(), parts = [], ends = [];
+  let left = budget;
+  const lane = async () => {
+    let next = Math.min(clamp(first * 400), 4e5), last = 0; // bigger once a lane has shown its speed
+    try {
+      while (left > 0 && performance.now() < began + FILL) {
+        const bytes = Math.min(next, left);
+        left -= bytes;
+        const t = performance.now();
+        await move(bytes, signal, parts);
+        last = performance.now();
+        next = clamp((bytes / (last - t)) * 900); // about a second's worth for this lane
+      }
+    } finally { if (last) ends.push(last); }
+  };
+  try {
+    await Promise.all(Array.from({ length: first < 250 ? 2 : 6 }, () => lane().catch((e) => {
+      onlyTimeUp(e, stop);
+    }).catch((e) => { failed.abort(); throw e; })));
+  } finally { failed.abort(); }
+  if (!parts.length) return null;
+  const end = ends.length ? Math.min(...ends) : Math.max(...parts.map((p) => p[1]));
+  const from = began + (end - began) / 4;
+  let bytes = 0;
+  for (const [f, t, n] of parts) bytes += (n * Math.max(0, Math.min(t, end) - Math.max(f, from))) / (t - f);
+  return bytes / (end - from);
+}
+
 /** Bytes per millisecond coming down. */
 async function download(stop) {
-  const signal = within(stop, 5000);
-  let got = 0;
-  const seen = []; // [time, bytes so far]
-  const pull = async (bytes) => {
+  const pull = async (bytes, signal, parts) => {
+    let before = performance.now();
     const reader = (await ask(`/__down?bytes=${bytes}`, signal)).body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) return;
-      got += value.length;
-      seen.push([performance.now(), got]);
+      const now = performance.now();
+      parts.push([Math.min(before, now - 0.1), now, value.length]);
+      before = now;
     }
   };
-  let from = performance.now(), base = 0, firstRate = 0;
-  try {
-    const first = 200000;
-    await pull(first);
-    // Start small, and ask for about four seconds' worth: a lot only when the line is fast.
-    firstRate = got / (performance.now() - from);
-    const total = Math.min(DOWN_CAP - first, Math.max(first, firstRate * 4000));
-    from = performance.now(); base = got; seen.length = 0;
-    await Promise.all([0, 1, 2, 3].map(() => pull(Math.floor(total / 4))));
-  } catch (e) { onlyTimeUp(e, stop); if (!got) throw e; }
-  const end = seen.at(-1);
-  if (!end) return firstRate || got / (performance.now() - from); // nothing more arrived in time
-  // Leave out the slow start: count from where a fifth of the bytes had arrived.
-  const start = seen.find((s) => s[1] - base >= (end[1] - base) / 5);
-  return end[0] - start[0] > 100 ? (end[1] - start[1]) / (end[0] - start[0]) : (end[1] - base) / (end[0] - from);
+  // A small first piece says how big the next ones should be.
+  const first = 200000, probe = [], t = performance.now();
+  try { await pull(first, within(stop, 5000), probe); } catch (e) { onlyTimeUp(e, stop); if (!probe.length) throw e; }
+  const own = probe.reduce((n, p) => n + p[2], 0) / (performance.now() - t);
+  return (await together(stop, own, DOWN_CAP - first, pull)) ?? own;
 }
 
 /** Bytes per millisecond going up, or null when not even the first small piece got there in time. */
 async function upload(stop, ping) {
-  const signal = within(stop, 4000);
-  const data = new Uint8Array(1e6);
+  const data = new Uint8Array(2e6);
   for (let i = 0; i < data.length; i += 65536) crypto.getRandomValues(data.subarray(i, i + 65536));
-  let left = UP_CAP, done = 0, end = 0;
-  const push = async (bytes) => {
-    left -= bytes;
+  // A piece counts when the server has answered for it, so its bytes are spread over that time.
+  const push = async (bytes, signal, parts) => {
+    const t = performance.now();
     await (await ask('/__up', signal, { method: 'POST', body: data.subarray(0, bytes) })).arrayBuffer();
-    done += bytes;
-    end = performance.now();
+    parts.push([t, performance.now(), bytes]);
   };
-  const t = performance.now();
-  let rate = null, from = 0, base = 0;
-  try {
-    await push(100000);
-    rate = done / Math.max(1, end - t - ping);
-    from = end; base = done;
-    const size = Math.round(Math.min(data.length, Math.max(100000, rate * 500)));
-    await Promise.all([0, 1, 2].map(async () => { while (left > 0) await push(Math.min(size, left)); }));
-  } catch (e) { onlyTimeUp(e, stop); }
-  return done > base && base ? (done - base) / (end - from) : rate;
+  const first = 100000, probe = [];
+  try { await push(first, within(stop, 4000), probe); } catch (e) { onlyTimeUp(e, stop); return null; }
+  const took = probe[0][1] - probe[0][0];
+  const own = first / Math.max(1, took - ping, took / 2);
+  return (await together(stop, own, UP_CAP - first, push)) ?? own;
 }
 
 /* One test at a time, shared by every speed widget on the page. */
@@ -196,7 +215,7 @@ export const speedWidget = {
           if (b.textContent !== text) b.textContent = text;
         }
         const words = run ? `Testing ${run.step}…`
-          : note || (last ? `An estimate, tested ${ago(last.at)}.` : 'Uses up to 25 MB. Cloudflare will see your IP address.');
+          : note || (last ? `A short test, ${ago(last.at)}. Other tests may read higher.` : 'Uses up to 25 MB. Cloudflare will see your IP address.');
         if ($('.spd-note').textContent !== words) $('.spd-note').textContent = words;
         const go = run ? 'Stop' : 'Start';
         if ($('.spd-go').textContent !== go) $('.spd-go').textContent = go;
