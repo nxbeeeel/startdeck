@@ -9,7 +9,7 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.resolve(process.argv[2] || path.join(root, 'dist'));
 // Only these go in the package. A new top-level file has to be added here on purpose.
-const PACKAGE = ['LICENSE', 'assets', 'engine.css', 'engine.html', 'js', 'manifest.json', 'newtab.html', 'styles.css', 'vendor'];
+const PACKAGE = ['LICENSE', 'assets', 'engine.css', 'engine.html', 'js', 'manifest.json', 'newtab.html', 'styles.css', 'vendor', 'widgets'];
 
 const { version } = JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 if (!/^\d+(\.\d+){1,3}$/.test(version)) throw new Error(`manifest.json has an odd version: ${version}`);

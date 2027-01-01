@@ -23,7 +23,7 @@ const openBackupSettings = `(async()=>{document.querySelector('#settingsBtn,[ari
 
 // The copy with access already granted.
 const granted = mkdtempSync(path.join(tmpdir(), 'sd-ext-'));
-for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
+for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css', 'widgets']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
 const man = JSON.parse(readFileSync(path.join(granted, 'manifest.json'), 'utf8'));
 man.permissions.push(...(man.optional_permissions || [])); delete man.optional_permissions;
 writeFileSync(path.join(granted, 'manifest.json'), JSON.stringify(man));

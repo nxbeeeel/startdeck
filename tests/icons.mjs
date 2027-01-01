@@ -13,7 +13,7 @@ const ask = `(async()=>{const m=await import(chrome.runtime.getURL('js/icons.js'
 const toggle = `[...document.querySelectorAll('#settingsBody label')].find((l)=>l.textContent.includes('Use App Store icons'))?.querySelector('input').checked`;
 
 const granted = mkdtempSync(path.join(tmpdir(), 'sd-ext-'));
-for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css']) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
+for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css', 'widgets']) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
 const man = JSON.parse(readFileSync(path.join(granted, 'manifest.json'), 'utf8'));
 man.host_permissions = ['https://itunes.apple.com/*'];
 writeFileSync(path.join(granted, 'manifest.json'), JSON.stringify(man));

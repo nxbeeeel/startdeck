@@ -1,4 +1,4 @@
-// The Google apps menu: off at first, nothing fetched before it is opened, favourites.
+// The Google apps menu: on in a new install, a saved off is kept, nothing fetched before it is opened, favourites.
 // node tests/gapps.mjs [folder for pictures]
 import { mkdtempSync, cpSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,15 +12,19 @@ const chrome = harness(process.argv[2]);
 const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 99000);
 const googleAsks = "performance.getEntriesByType('resource').filter((e)=>/gstatic\\.com|google\\.com\\/s2/.test(e.name)&&/drive|gmail|logos|domain_url/.test(e.name)).length";
 const granted = mkdtempSync(path.join(tmpdir(), 'sd-ext-'));
-for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
+for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css', 'widgets']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
 const man = JSON.parse(readFileSync(path.join(granted, 'manifest.json'), 'utf8'));
 writeFileSync(path.join(granted, 'manifest.json'), JSON.stringify({ ...man, host_permissions: ['https://mail.google.com/*'] }));
 let c;
 try {
   c = await chrome(root);
   let t = await c.open();
-  check('off at first: no button, the file is not loaded', await t.ev("document.querySelector('#gappsBtn').offsetParent===null") && !(await t.scripts()).includes('google-apps.js'));
-  await t.ev("chrome.storage.local.get('state').then(({state})=>{state.settings.googleApps=true;return chrome.storage.local.set({state})})");
+  check('on in a new install, the file is not loaded', await t.ev("document.querySelector('#gappsBtn').offsetParent!==null") && !(await t.scripts()).includes('google-apps.js'));
+  const saved = (v) => t.ev(`chrome.storage.local.get('state').then(({state})=>{state.settings.googleApps=${v};return chrome.storage.local.set({state})})`);
+  await saved(false);
+  await t.close(); t = await c.open();
+  check('someone who has it off keeps it off after the update', await t.ev("document.querySelector('#gappsBtn').offsetParent===null"));
+  await saved(true);
   await t.close(); t = await c.open(); await sleep(1500);
   check('on: a button, still nothing loaded or asked of Google', await t.ev("document.querySelector('#gappsBtn').offsetParent!==null") && !(await t.scripts()).includes('google-apps.js') && (await t.ev(googleAsks)) === 0, String(await t.ev(googleAsks)));
   await t.ev("document.querySelector('#gappsBtn').click()", true); await sleep(2500);

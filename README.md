@@ -89,11 +89,12 @@ Count the days to something you look forward to, see a line you wrote yourself, 
 | **Night mode** | Dims the wallpaper, clock and app bar for late evenings. |
 | **Top bar and Minimal look** | Hide the top-right buttons you don't use in Settings, Top bar. Turn on Minimal look to hide the controls until you point at them or press Tab. |
 | **Save for later** | Off until you turn it on. Right-click a page or link on any website to save it, and find it behind the bookmark button. |
-| **Google apps menu** | Off until you turn it on. Drive, Gmail and the rest from the top right, with your own favourites. |
+| **Google apps menu** | Drive, Gmail and the rest from the top right, with your own favourites. Google is only contacted when you open it. Turn it off in Settings, Top bar. |
 | **Everyday widgets** | To-do, notes, sticky note, Pomodoro timer, world clock, weather, calendar and app folders. |
 | **Prayer times** | Today’s five prayers and Sunrise for your city, worked out on your computer. You choose the calculation method and Asr school when you add it, and nothing is chosen for you. A method is offered only when a named source states all of its values; Dubai, Turkey, Malaysia, Indonesia, Algeria, Tunisia, Morocco, Jordan and Qatar are left out for now, and a widget saved with one asks you to choose again. You can move each prayer by a few minutes to match your mosque. You can also type your mosque’s jamaat times to see them beside the calculated ones. |
 | **Habits** | Up to six daily habits. One click ticks today, with the last seven days and how many days in a row. |
 | **Quick to-dos and forgiving search** | Type in the search bar and press Command (or Ctrl) and Enter to add it to a to-do list. Small spelling slips still find your apps. |
+| **Eleven widgets for your day** | Water, Coffee or tea, Sleep, Reading, Goals, Spendings, Day ring, Focus candle, Breathe, Eye break and Year. Tap, drag or type to log your day. What you enter stays in your browser. |
 | **Countdown** | Days left to a date you choose, or days since it. Add as many as you like. |
 | **My quotes** | Lines you write yourself, one a day or a new one on each new tab. None are built in. |
 | **Connected widgets** | Gmail accounts, Google Calendar events, GitHub contributions, a GitHub repository, GitLab, Jira and Pinterest. |
@@ -165,7 +166,7 @@ Chrome does not update a copy installed from GitHub. Startdeck checks GitHub for
 
 Your settings, notes and apps stay in your browser. The developer does not receive any of your data. Startdeck goes online only for things like app icons, weather, a city search and the widgets you connect. A copy installed from GitHub also checks GitHub for a newer version. Prayer times are calculated on your computer. [The full policy](PRIVACY.md) lists each service and what is sent to it.
 
-A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, countdown names and dates, your quotes and pages saved for later, so keep it somewhere safe. Your own photos, Keep watching history, sign-ins, private calendar address and bookmarks are left out.
+A backup file includes your notes, weather and prayer places, jamaat times, habits and their ticked days, what you log in the day widgets (such as sleep, water, spending and goals), countdown names and dates, your quotes and pages saved for later, so keep it somewhere safe. Your own photos, Keep watching history, sign-ins, private calendar address and bookmarks are left out.
 
 <details>
 <summary><b>What each Chrome permission is for</b></summary>
@@ -215,6 +216,8 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `js/notes.js` | Notes |
 | `js/bookmarks-widget.js` | The Bookmarks widget |
 | `js/habit-widget.js` | Habits |
+| `js/day-widgets.js`, `js/widget-kit.js`, `widgets/` | Water, Sleep, Goals and the other day widgets, from BetterTab. Each one loads only when it is on the page |
+| `js/calendar-repeats.js` | Repeating events for the Events widget |
 | `js/prayer-widget.js`, `js/countdown-widget.js`, `js/quotes-widget.js` | Prayer times, Countdown and My quotes |
 | `js/daily-wallpaper.js` | The daily wallpaper |
 | `vendor/prayer-times-kit` | The library that works out prayer times |
@@ -229,6 +232,7 @@ Ideas, bug reports, wallpapers and code are all welcome, and small changes count
 | `tests/release.mjs` | Checks the new version notice for GitHub copies |
 | `tests/prayer.mjs` | Checks the prayer time calculations |
 | `tests/answers.mjs` | Checks sums and unit changes |
+| `tests/day.mjs` | Checks the day widgets and repeating calendar events |
 | `tests/setup.mjs` | Checks the first-minute setup |
 | `tests/share.mjs` | Checks sharing |
 

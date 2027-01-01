@@ -14,7 +14,7 @@ const chrome = harness(process.argv[2]);
 const guard = setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 99000);
 const man = JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 const granted = mkdtempSync(path.join(tmpdir(), 'sd-ext-'));
-for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
+for (const f of ['assets', 'js', 'vendor', 'manifest.json', 'newtab.html', 'engine.html', 'engine.css', 'styles.css', 'widgets']) if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(granted, f), { recursive: true });
 writeFileSync(path.join(granted, 'manifest.json'), JSON.stringify({ ...man, permissions: [...man.permissions, 'contextMenus'], optional_permissions: man.optional_permissions.filter((p) => p !== 'contextMenus') }));
 // whether the menu item exists: making a second one with its id fails
 const inMenu = "new Promise((r)=>chrome.contextMenus.create({id:'later-page',title:'x'},()=>{const e=chrome.runtime.lastError;if(!e)chrome.contextMenus.remove('later-page',()=>r(false));else r(true)}))";

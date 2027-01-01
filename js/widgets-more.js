@@ -1,4 +1,6 @@
 // Pomodoro, quick capture, calendar, calendar agenda, and the day weather card.
+import { repeats, movedDays, startsOf } from './calendar-repeats.js';
+import { chime } from './chime.js';
 import { siteFetch, requestAccess } from './access.js';
 import { uiConfirm } from './ui-dialog.js';
 import { isSafeUrl } from './icons.js';
@@ -23,19 +25,6 @@ const I = {
   wx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="9" r="3"/><path d="M8 3.5v1.2M3.2 9H4.4M4.6 5.2l.8.8"/><path d="M7 18.5h10.2a3.6 3.6 0 0 0 .4-7.18 5.2 5.2 0 0 0-10 .9A3.1 3.1 0 0 0 7 18.5z"/></svg>',
 };
 
-function chime() {
-  const ctx = new AudioContext();
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = 'sine';
-  o.frequency.value = 880;
-  g.gain.setValueAtTime(0.05, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-  o.connect(g); g.connect(ctx.destination);
-  o.start();
-  o.stop(ctx.currentTime + 0.36);
-  setTimeout(() => ctx.close(), 600);
-}
 
 /* ---------------- pomodoro ---------------- */
 
@@ -78,7 +67,8 @@ function parseWhen(meta, value) {
   if (tz) { try { return { date: inZone(y, mo, day, +m[4], +m[5], tz), allDay: false }; } catch { /* fall through */ } }
   return { date: new Date(y, mo, day, +m[4] || 0, +m[5] || 0), allDay: false };
 }
-function parseIcs(text) {
+export function parseIcs(text, now = Date.now()) {
+  const from = now - 14 * 86400000, to = now + 21 * 86400000; // repeats are worked out for these days
   const lines = text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');
   const events = [];
   let cur = null;
@@ -92,7 +82,9 @@ function parseIcs(text) {
     if (cur) cur.push(line);
   }
   const clean = (s) => s.replace(/\\n/gi, ' ').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
-  return events.map((rows) => {
+  const moved = movedDays(events);
+  return events.flatMap((rows) => {
+    if (rows.includes('STATUS:CANCELLED')) return [];
     const field = (name) => rows.find((r) => r === name || r.startsWith(name + ';') || r.startsWith(name + ':'));
     const read = (name) => {
       const row = field(name);
@@ -103,14 +95,20 @@ function parseIcs(text) {
     const start = read('DTSTART');
     const end = read('DTEND');
     const title = read('SUMMARY');
-    if (!start || !title?.value) return null;
+    if (!start || !title?.value) return [];
     const s = parseWhen(start.meta, start.value);
     const e = end ? parseWhen(end.meta, end.value) : null;
-    if (!s) return null;
+    if (!s) return [];
     const org = read('ORGANIZER');
     const who = (org?.meta.match(/CN="?([^";:]+)/) || [])[1] || '';
-    return { title: title.value, loc: read('LOCATION')?.value || '', who, url: [read('URL')?.value].find(isSafeUrl) || '', start: s.date, end: e?.date || null, allDay: s.allDay };
-  }).filter(Boolean);
+    const ev = { title: title.value, loc: read('LOCATION')?.value || '', who, url: [read('URL')?.value].find(isSafeUrl) || '', start: s.date, end: e?.date || null, allDay: s.allDay };
+    if (!repeats(rows)) return [ev];
+    const len = e ? e.date - s.date : 0, days = Math.round(len / 86400000);
+    return startsOf(rows, { from, to, len: len || (s.allDay ? 86400000 : 1), gone: moved.get(read('UID')?.value.trim()) }).map((ms) => {
+      const day = new Date(ms); // whole days are counted as days, so a clock change doesn't cut one short
+      return { ...ev, start: day, end: !e ? null : s.allDay ? new Date(day.getFullYear(), day.getMonth(), day.getDate() + days) : new Date(ms + len) };
+    });
+  });
 }
 const icsCache = new Map();
 async function loadEvents(url) {
